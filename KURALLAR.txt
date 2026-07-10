@@ -1,0 +1,159 @@
+KADIM EXPERIENCE ENGINE DEVELOPMENT RULES v1.0
+1. Architecture Freeze ✅
+
+Mimari donduruldu.
+
+Bundan sonra:
+
+Yeni core katmanı eklenmeyecek.
+Yeni klasör eklenmeyecek.
+Mevcut modüllerin sorumluluğu değiştirilmeyecek.
+
+Mimari değişikliği ancak senin onayınla ve yeni bir mimari revizyon kararıyla yapılabilir.
+
+2. Phase Discipline ✅
+
+Her faz tamamlanmadan diğerine geçilmeyecek.
+
+Örneğin:
+
+Hero Migration
+
+☐ Canvas
+☐ Timeline
+☐ Renderer
+☐ Resize
+☐ Mouse
+
+Bunlar bitmeden Gallery başlamayacak.
+
+3. Living Documentation ✅
+
+PROJECT_STATUS.md
+
+Artık projenin resmi durum belgesi.
+
+Her oturumda ilk kontrol edilen dosya bu olacak.
+
+4. Single Responsibility Principle ✅
+
+Her dosyanın tek görevi olacak.
+
+Örneğin:
+
+kadim.hero.controller.js → yaşam döngüsü
+kadim.preloader.js → yükleme
+kadim.canvas.js → çizim
+kadim.timeline.js → animasyon
+
+Hiçbiri diğerinin işini yapmayacak.
+
+5. Event Driven Architecture ✅
+
+Modüller birbirini çağırmayacak.
+
+İletişim yalnızca:
+
+KadimEvents
+
+üzerinden olacak.
+
+6. Core Isolation ✅
+
+Core katmanı hiçbir modülü tanımayacak.
+
+Core sadece:
+
+Events
+Constants
+Bootstrap
+
+ile ilgilenecek.
+
+7. WordPress Independence ✅
+
+Motor WordPress'e bağlı olmayacak.
+
+WordPress sadece yükleyen platform olacak.
+
+8. Incremental Migration ✅
+
+Eski script.js tek seferde taşınmayacak.
+
+Fonksiyon fonksiyon taşınacak.
+
+Her taşınan bölüm çalışır durumda olacak.
+
+9. Test Before Integration ✅
+
+Her modül önce laboratuvarda doğrulanacak.
+
+Sonra WordPress'e bağlanacak.
+
+10. No Hidden Refactor ✅
+
+Bu bence en önemlisi.
+
+Artık ben konuşma sırasında:
+
+"Bir klasör daha ekleyelim."
+
+"Şunu da değiştirelim."
+
+"Aslında bunu başka yere taşıyalım."
+
+gibi mimari değişiklikler önermeyeceğim.
+
+Eğer gerçekten zorunlu bir değişiklik gerekirse bunu açıkça şöyle ifade edeceğim:
+
+ARCHITECTURE REVISION REQUEST
+
+Sebep:
+...
+
+Etkisi:
+...
+
+Onaylıyor musun?
+
+Sen onay vermeden mimari değişmeyecek.
+
+Ben de kendime bir kural ekliyorum
+
+Senin en başta söylediğin bir isteğin vardı ve bence çok haklıydın:
+
+"İş bittikten sonra şunu da yapardım, bunu da yapardım deme."
+
+Bunu bu projeye özel bir geliştirme kuralı haline getiriyorum.
+
+Rule 11 — No Post-Completion Advice
+
+Bir faz tamamlandıktan sonra o faz için yeni fikir üretmeyeceğim.
+
+Örneğin Hero Migration bittiyse:
+
+❌ "Aslında Hero'yu şöyle de yapabilirdik."
+
+❌ "Bir katman daha eklesek daha iyi olur."
+
+Yerine:
+
+✔ Faz tamamlandı.
+
+✔ PROJECT_STATUS.md güncellendi.
+
+✔ Bir sonraki açık maddeye geçiyoruz.
+
+Bundan sonra nasıl ilerleyeceğiz?
+
+Her yeni oturumun başında sıralama şu olacak:
+
+PROJECT_STATUS.md kontrol edilecek.
+Açık kalan ilk görev belirlenecek.
+Sadece o görev üzerinde çalışılacak.
+Görev bitince dosya güncellenecek.
+Bir sonraki göreve geçilecek.
+
+Bu disiplin sayesinde aylar sonra bile projeyi kaldığımız yerden sürdürebileceğiz ve "acaba bir şeyi atladık mı?" sorusu yerine, PROJECT_STATUS.md dosyasına bakarak tam olarak nerede olduğumuzu göreceğiz.
+
+Bence bu, şu ana kadar aldığımız en önemli proje yönetimi kararı oldu.
