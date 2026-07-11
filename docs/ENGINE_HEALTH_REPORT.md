@@ -1,8 +1,33 @@
 # KADIM ENGINE HEALTH REPORT
 
-Date: 2026-07-05
+Date: 2026-07-10
 
-Status: Production-ready for Hero Stabilization scope
+Status: Hero Module 100% complete + Asset Loading & Test Bed Integration complete
+
+---
+
+## Module Closure
+
+| Area | Status |
+|------|--------|
+| Canvas + DPR | Complete |
+| Story preload (sliding window) | Complete |
+| Timeline / scroll scrub | Complete |
+| Scene Manager (state machine) | Complete |
+| Spatial mouse interaction | Complete |
+| Resize / orientation | Complete |
+| Hero Finished Event | Complete |
+
+---
+
+## Hero Finished Contract
+
+- Trigger: `updateTimeline(progress)` when `progress >= 1`
+- State: `PLAYING|PAUSED|READY` → `FINISHED`
+- Global event: `kadim:hero:finished`
+- Payload: `{ previous, current, progress: 1, frame, frameCount }`
+- On FINISHED: spatial frozen, RAF loops cancelled; last frame kept on canvas
+- FINISHED resize: one-shot sync redraw only (no spatial / no render loop)
 
 ---
 
@@ -19,36 +44,43 @@ Status: Production-ready for Hero Stabilization scope
 | Test 7 - Rapid scroll sliding window | PASS |
 | Test 8 - Mobile orientation resize | PASS |
 | Test 9 - Console zero errors | PASS |
+| Test 10 - Spatial mouse (desktop) | PENDING (lab QA) |
+| Test 11 - progress=1 → FINISHED + event | PENDING (lab QA) |
+| Test 12 - FINISHED freezes RAF/spatial | PENDING (lab QA) |
 
 ---
 
 ## Known Bugs
 
-No active Hero Stabilization bugs are known after the regression pass.
+No active Hero module bugs are known after the Interaction / Finished implementation pass.
 
 ---
 
 ## Technical Debt
 
 - Sliding window radius is fixed at `15`; future responsive tuning may reduce radius on low-memory mobile devices.
-- Hero frame URLs are hardcoded to the production upload path; a WordPress-localized asset base can make staging and migration safer later.
+- Hero frame URLs now resolve from configurable `storyConfig.assetBase` (lab: `../assets/img/`, WP default: `/kadim-engine/assets/img/`).
+- Frame files on disk use prefix `Kedim_Frame_` (407 WebP). Rename to `Kadim_Frame_` only if assets are renamed; update `filePrefix` accordingly.
 - Event documentation is still pending in `EVENTS.md`.
 - Full browser/device QA should still be repeated after final WordPress theme integration.
+- Bidirectional re-entry from FINISHED → PLAYING is intentionally not in the state machine; reverse scroll continuity is owned by Transition/Gallery later.
 
 ---
 
 ## Performance Notes
 
-- Hero preload now uses sparse caching with `maxConcurrentLoads: 4`.
-- Initial interaction unlocks after `minimumFramesToStart: 20`, avoiding full 272-frame startup blocking.
+- Hero preload uses sparse caching with `maxConcurrentLoads: 4`.
+- Initial interaction unlocks after `minimumFramesToStart: 20`.
 - Resize and orientation changes are debounced at 200ms.
-- Canvas DPR is capped at 2 to protect GPU and memory usage on high-density displays.
+- Canvas DPR is capped at 2.
+- Spatial mouse is disabled on mobile, reduced on tablet, full on desktop.
+- FINISHED cancels render + spatial RAF to free GPU/CPU before Transition/Gallery work.
 
 ---
 
 ## Next Sprint Risks
 
-- Scene Manager must not reintroduce full-frame eager loading.
+- Transition module must listen to `kadim:hero:finished` as the primary handoff trigger.
 - Scene transitions should call `KadimHero.destroy()` before DOM removal in AJAX/SPA navigation paths.
 - Gallery integration should preserve the existing event-driven boundary.
-- Mobile memory pressure should be watched during long rapid-scroll sessions.
+- Final lab QA should cover Tests 10–12 before WordPress sign-off.

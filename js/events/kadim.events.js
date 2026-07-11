@@ -19,6 +19,7 @@ kadim:hero:started
 kadim:hero:finished
 kadim:transition:start
 kadim:transition:end
+kadim:transition:ended
 kadim:gallery:loading
 kadim:gallery:ready
 kadim:gallery:entered

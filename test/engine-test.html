@@ -5,53 +5,159 @@
 
 <meta charset="UTF-8">
 
-<title>Kadim Engine Lab</title>
+<title>Kadim Engine Lab — Full Experience</title>
 
 <meta name="viewport"
       content="width=device-width, initial-scale=1.0">
 
+<link rel="stylesheet" href="../css/kadim.gallery.transition.css">
+<link rel="stylesheet" href="../css/kadim.hero.scenes.css">
+
 <style>
 
 html,
-body{
-
-    margin:0;
-    padding:0;
-
-    width:100%;
-    height:100%;
-
-    background:#0b0b0b;
-
-    color:#d4b88a;
-
-    font-family:Arial,Helvetica,sans-serif;
-
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    background: #0b0b0b;
+    color: #d4b88a;
+    font-family: Georgia, "Times New Roman", serif;
 }
 
-body{
-
-    display:flex;
-
-    justify-content:center;
-
-    align-items:center;
-
-    flex-direction:column;
-
+body {
+    overflow-x: hidden;
 }
 
-h1{
-
-    margin:0;
-    font-size:42px;
-
+.kadim-scroll-track {
+    position: relative;
+    width: 100%;
 }
 
-p{
+#hero-stage,
+.kadim-sticky-hero {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    background: #050505;
+    z-index: 2;
+}
 
-    opacity:.7;
+#story-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+}
 
+#story-canvas.is-dragging {
+    cursor: grabbing;
+}
+
+#hud {
+    position: absolute;
+    left: 24px;
+    bottom: 24px;
+    z-index: 8;
+    padding: 14px 16px;
+    background: rgba(8, 8, 8, 0.72);
+    border: 1px solid rgba(212, 184, 138, 0.28);
+    min-width: 220px;
+    pointer-events: none;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+#hud strong {
+    color: #f0d7a8;
+    font-weight: normal;
+}
+
+#loading-mask {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: rgba(5, 5, 5, 0.88);
+    transition: opacity 0.35s ease;
+}
+
+#loading-mask.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#loading-mask .label {
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-size: 12px;
+}
+
+#loading-bar {
+    width: min(280px, 60vw);
+    height: 2px;
+    background: rgba(212, 184, 138, 0.2);
+}
+
+#loading-bar > span {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: #d4b88a;
+    transition: width 0.15s linear;
+}
+
+#scroll-track {
+    height: 600vh;
+    pointer-events: none;
+}
+
+#scrub-panel {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 12;
+    width: min(280px, calc(100vw - 48px));
+    padding: 12px 14px;
+    background: rgba(8, 8, 8, 0.82);
+    border: 1px solid rgba(212, 184, 138, 0.28);
+}
+
+#scrub-panel label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.8;
+}
+
+#scrub-panel input[type="range"] {
+    width: 100%;
+}
+
+#lab-hint {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 12;
+    padding: 8px 14px;
+    background: rgba(8, 8, 8, 0.78);
+    border: 1px solid rgba(212, 184, 138, 0.22);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    pointer-events: none;
 }
 
 </style>
@@ -60,31 +166,250 @@ p{
 
 <body>
 
-<h1>KADIM ENGINE LAB</h1>
+<div id="lab-hint">Scroll veya sürükleyerek Hero → Galeri geçişini test edin</div>
 
-<p>Kernel Diagnostics</p>
+<div class="kadim-scroll-track">
 
+    <div id="hero-stage" class="kadim-sticky-hero">
 
+        <canvas id="story-canvas"></canvas>
+
+        <div id="loading-mask">
+            <div class="label">Loading Hero Frames</div>
+            <div id="loading-bar"><span></span></div>
+            <div id="loading-text">0%</div>
+        </div>
+
+        <div id="hud">
+            <div>state: <strong id="hud-state">BOOT</strong></div>
+            <div>progress: <strong id="hud-progress">0.000</strong></div>
+            <div>frame: <strong id="hud-frame">1</strong> / 407</div>
+            <div>file: <strong id="hud-file">Kedim_Frame_0001.webp</strong></div>
+        </div>
+
+    </div>
+
+    <div id="scroll-track" aria-hidden="true"></div>
+
+</div>
+
+<div id="kadim-gallery-mount" data-kadim-test="gallery-shell"></div>
+
+<div id="scrub-panel">
+    <label for="scrub-range">Drag scrub (lab)</label>
+    <input id="scrub-range" type="range" min="0" max="1000" value="0" step="1">
+</div>
+
+<!--
+  Boot order (lab):
+  Constants → Events → Core → Hero → Transition → Gallery → Audio → Bootstrap → Test Bed
+-->
+<script src="../js/core/kadim.constants.js"></script>
 <script src="../js/events/kadim.events.js"></script>
-
 <script src="../js/core/kadim.core.js"></script>
-
+<script src="../js/controllers/kadim.hero.controller.js"></script>
+<script src="../js/modules/kadim.hero.js"></script>
+<script src="../js/controllers/kadim.transition.controller.js"></script>
+<script src="../js/modules/kadim.transition.js"></script>
+<script src="../js/controllers/kadim.gallery.controller.js"></script>
+<script src="../js/modules/kadim.gallery.js"></script>
+<script src="../js/utils/SesYonetici.js"></script>
 <script src="../js/core/kadim.bootstrap.js"></script>
-
+<script src="../js/test/gallery-test-bed.js"></script>
 
 <script>
 
-console.log("--------------------------------");
+(function () {
 
-console.log("ENGINE TEST PAGE");
+    "use strict";
 
-console.log("--------------------------------");
+    var hero = window.KadimHero;
+    var events = window.KadimEvents;
 
-console.log(window.KadimEvents);
+    if (!hero || !events) {
+        console.error("[LAB] Hero or Events missing.");
+        return;
+    }
 
-console.log(window.KadimEngine);
+    hero.storyConfig.assetBase = "../assets/img/";
+    hero.storyConfig.frameCount = 407;
+    hero.storyConfig.filePrefix = "Kedim_Frame_";
+    hero.storyConfig.fileExtension = "webp";
+    hero.storyConfig.framePad = 4;
 
-console.log("--------------------------------");
+    var canvas = document.getElementById("story-canvas");
+    var loadingMask = document.getElementById("loading-mask");
+    var loadingBar = document.querySelector("#loading-bar > span");
+    var loadingText = document.getElementById("loading-text");
+    var scrubRange = document.getElementById("scrub-range");
+    var labHint = document.getElementById("lab-hint");
+
+    var hudState = document.getElementById("hud-state");
+    var hudProgress = document.getElementById("hud-progress");
+    var hudFrame = document.getElementById("hud-frame");
+    var hudFile = document.getElementById("hud-file");
+
+    var scrubLock = false;
+    var dragState = {
+        active: false,
+        startY: 0,
+        startProgress: 0
+    };
+
+    function clamp01(value) {
+        return Math.max(0, Math.min(1, value));
+    }
+
+    function frameFileName(frameIndex) {
+        var pad = hero.storyConfig.framePad || 4;
+        var n = String(frameIndex + 1).padStart(pad, "0");
+        return hero.storyConfig.filePrefix + n + "." + hero.storyConfig.fileExtension;
+    }
+
+    function updateHud(progress) {
+        var frameIndex = hero.progressToFrameIndex
+            ? hero.progressToFrameIndex(progress)
+            : Math.round(progress * (hero.storyConfig.frameCount - 1));
+
+        hudState.textContent = hero.getState ? hero.getState() : "-";
+        hudProgress.textContent = progress.toFixed(3);
+        hudFrame.textContent = String(frameIndex + 1);
+        hudFile.textContent = frameFileName(frameIndex);
+
+        if (!scrubLock) {
+            scrubRange.value = String(Math.round(progress * 1000));
+        }
+    }
+
+    function applyProgress(progress, fromScrub) {
+        progress = clamp01(progress);
+
+        if (fromScrub) {
+            scrubLock = true;
+        }
+
+        hero.updateTimeline(progress);
+        updateHud(progress);
+
+        if (fromScrub) {
+            window.requestAnimationFrame(function () {
+                scrubLock = false;
+            });
+        }
+    }
+
+    function progressFromScroll() {
+        var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        if (maxScroll <= 0) return 0;
+        return clamp01(window.scrollY / maxScroll);
+    }
+
+    function onScroll() {
+        if (dragState.active || scrubLock) return;
+        if (hero.getState && hero.getState() === "FINISHED") return;
+        applyProgress(progressFromScroll(), false);
+    }
+
+    events.on("kadim:hero:preload:progress", function (data) {
+        var percent = typeof data.bootstrapPercent === "number"
+            ? data.bootstrapPercent
+            : 0;
+
+        loadingBar.style.width = percent + "%";
+        loadingText.textContent = percent + "% · " + (data.readyCount || 0) + " frames";
+    });
+
+    events.on("kadim:hero:ready", function () {
+        loadingMask.classList.add("is-hidden");
+        hero.start();
+        applyProgress(progressFromScroll(), false);
+        console.log("[KADIM][STATUS] Hero READY — scroll to experience end");
+    });
+
+    events.on("kadim:hero:finished", function (payload) {
+        updateHud(1);
+        if (labHint) labHint.style.display = "none";
+        console.log("[KADIM][STATUS] Hero FINISHED", payload);
+    });
+
+    events.on("kadim:transition:start", function (payload) {
+        console.log("[KADIM][STATUS] Transition START (parallel preload)", payload);
+    });
+
+    events.on("kadim:transition:ended", function (payload) {
+        console.log("[KADIM][STATUS] Transition ENDED", payload);
+    });
+
+    events.on("kadim:gallery:loading", function (payload) {
+        console.log("[KADIM][STATUS] Gallery LOADING", payload);
+    });
+
+    events.on("kadim:gallery:ready", function (payload) {
+        console.log("[KADIM][STATUS] Gallery READY", payload);
+    });
+
+    events.on("kadim:gallery:entered", function (payload) {
+        console.log("[KADIM][STATUS] Gallery ENTERED", payload);
+        if (window.KadimGallery && window.KadimGallery.getState) {
+            console.log("[KADIM][STATUS] Gallery state:", window.KadimGallery.getState());
+        }
+    });
+
+    scrubRange.addEventListener("input", function () {
+        var progress = Number(scrubRange.value) / 1000;
+        applyProgress(progress, true);
+    });
+
+    canvas.addEventListener("pointerdown", function (event) {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+
+        dragState.active = true;
+        dragState.startY = event.clientY;
+        dragState.startProgress = hero.timeline ? hero.timeline.progress : 0;
+        canvas.classList.add("is-dragging");
+        canvas.setPointerCapture(event.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", function (event) {
+        if (!dragState.active) return;
+
+        var delta = dragState.startY - event.clientY;
+        var progress = clamp01(dragState.startProgress + delta / window.innerHeight);
+        applyProgress(progress, true);
+    });
+
+    function endDrag(event) {
+        if (!dragState.active) return;
+        dragState.active = false;
+        canvas.classList.remove("is-dragging");
+
+        if (canvas.hasPointerCapture(event.pointerId)) {
+            canvas.releasePointerCapture(event.pointerId);
+        }
+    }
+
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    function bootHero() {
+        console.log("[KADIM][STATUS] Lab booting Hero with local assets");
+        hero.init();
+        updateHud(0);
+    }
+
+    if (window.KadimLab && window.KadimLab.whenShellReady) {
+        window.KadimLab.whenShellReady
+            .then(bootHero)
+            .catch(function () {
+                bootHero();
+            });
+    } else {
+        bootHero();
+    }
+
+})();
 
 </script>
 

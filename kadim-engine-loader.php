@@ -32,6 +32,20 @@ function kadim_engine_enqueue() {
         '1.0.0-alpha'
     );
 
+    wp_enqueue_style(
+        'kadim-gallery-transition',
+        $base . 'css/kadim.gallery.transition.css',
+        ['kadim-engine'],
+        '1.0.0-alpha'
+    );
+
+    wp_enqueue_style(
+        'kadim-hero-scenes',
+        $base . 'css/kadim.hero.scenes.css',
+        ['kadim-gallery-transition'],
+        '1.0.0-alpha'
+    );
+
     /*
     ====================================================
     EVENTS
@@ -106,6 +120,64 @@ function kadim_engine_enqueue() {
         'kadim-hero',
         $base . 'js/modules/kadim.hero.js',
         ['kadim-hero-controller'],
+        '1.0.0-alpha',
+        true
+    );
+
+    /*
+    ====================================================
+    TRANSITION
+    ====================================================
+    */
+
+    wp_enqueue_script(
+        'kadim-transition-controller',
+        $base . 'js/controllers/kadim.transition.controller.js',
+        ['kadim-hero'],
+        '1.0.0-alpha',
+        true
+    );
+
+    wp_enqueue_script(
+        'kadim-transition',
+        $base . 'js/modules/kadim.transition.js',
+        ['kadim-transition-controller'],
+        '1.0.0-alpha',
+        true
+    );
+
+    /*
+    ====================================================
+    GALLERY
+    ====================================================
+    */
+
+    wp_enqueue_script(
+        'kadim-gallery-controller',
+        $base . 'js/controllers/kadim.gallery.controller.js',
+        ['kadim-transition'],
+        '1.0.0-alpha',
+        true
+    );
+
+    wp_enqueue_script(
+        'kadim-gallery',
+        $base . 'js/modules/kadim.gallery.js',
+        ['kadim-gallery-controller'],
+        '1.0.0-alpha',
+        true
+    );
+
+    /*
+    ====================================================
+    AUDIO
+    ====================================================
+    */
+
+    wp_enqueue_script(
+        'kadim-ses-yonetici',
+        $base . 'js/utils/SesYonetici.js',
+        ['kadim-gallery'],
         '1.0.0-alpha',
         true
     );

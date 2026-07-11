@@ -11,6 +11,9 @@ start()
 restart()
 destroy()
 getState()
+getSpatialState()
+updateTimeline(progress)
+finish()
 
 Kurallar
 

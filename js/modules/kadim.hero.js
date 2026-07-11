@@ -35,15 +35,86 @@ Status  : Development
 		
 		storyConfig: {
 
-			frameCount: 272,
-			frameFolder: "hero-ebru",
-			filePrefix: "ezgif-frame-",
-			fileExtension: "jpg",
-			minimumFramesToStart: 20,
-			windowRadius: 15,
-			maxConcurrentLoads: 4
+			frameCount: 407,
+			filePrefix: "Kedim_Frame_",
+			fileExtension: "webp",
+			framePad: 4,
+			assetBase: "/kadim-engine/assets/img/",
+			minimumFramesToStart: 24,
+			windowRadius: 18,
+			maxConcurrentLoads: 6,
+			headerExtraOffset: 20,
+			fallbackHeaderHeight: 140,
+
+			/*
+			====================================================
+			Data-driven scene map (migrated from eski_proje)
+			progress 0..1 → enter / hold / exit
+			====================================================
+			*/
+			scenes: [
+				{
+					id: "scene-1",
+					start: 0.02,
+					end: 0.25,
+					enterDuration: 0.15,
+					exitDuration: 0.1,
+					title: "Suyun<br>Hafızası",
+					description: "Geleneksel dokunuş, dijital boyuta taşınıyor.",
+					icon: "drop",
+					enter: { opacity: 0, z: -1500, y: 500, rotateX: -30, scale: 0.6 },
+					active: { opacity: 1, z: 0, y: 0, rotateX: 0, scale: 1 },
+					exit: { opacity: 0, z: 800, y: -200, scale: 1.3, rotateX: 0 }
+				},
+				{
+					id: "scene-2",
+					start: 0.32,
+					end: 0.55,
+					enterDuration: 0.15,
+					exitDuration: 0.1,
+					title: "Fizik Kurallarının<br>Ötesinde",
+					description: "Eserlerin ruhunu 3 boyutlu uzayda keşfedin.",
+					icon: "diamond",
+					enter: { opacity: 0, x: 1000, z: -500, rotateZ: 40, rotateY: -45, scale: 0.5 },
+					active: { opacity: 1, x: 0, z: 0, rotateZ: 0, rotateY: 0, scale: 1 },
+					exit: { opacity: 0, x: -800, z: 400, rotateZ: -20, scale: 0.8, rotateY: 0 }
+				},
+				{
+					id: "scene-3",
+					start: 0.62,
+					end: 0.90,
+					enterDuration: 0.15,
+					exitDuration: 0.1,
+					title: "Dijital<br>Galeri",
+					description: "Gönülden hakikate açılan kapı...",
+					icon: "none",
+					variant: "gallery-cta",
+					enter: { opacity: 0, z: 1200, y: -400, scale: 2.5 },
+					active: { opacity: 1, z: 0, y: 0, scale: 1 },
+					exit: { opacity: 0, z: -2000, rotateY: 180, scale: 0.2, y: 0 }
+				}
+			],
+
+			environment: {
+				orbParallax: true,
+				artifactLoops: true,
+				cardPointerTilt: true,
+				pointerTiltMaxX: 30,
+				pointerTiltMaxY: 20
+			},
+
+			curtain: {
+				start: 0.88,
+				end: 1.0
+			}
 
 		},
+
+		_heroShellMounted: false,
+		_sceneNodes: [],
+		_envTweens: [],
+		_scenePointerHandler: null,
+		_menuOffsetHandler: null,
 
 		frameSlots: [],
 		loadQueue: [],
@@ -59,6 +130,7 @@ Status  : Development
 		currentFrame: -1,
 		pendingFrame: null,
 		renderScheduled: false,
+		_forceRender: false,
 		_rafId: null,
 		_dpr: 1,
 		_destroyed: true,
@@ -67,9 +139,54 @@ Status  : Development
 		_orientationHandler: null,
 		_resizeTimer: null,
 		_resizeDebounceDelay: 200,
+		_pointerHandler: null,
+		_pointerLeaveHandler: null,
+		_spatialRafId: null,
 		gsapTimeline: null,
 		state: "BOOT",
 		_startRequested: false,
+
+		/*
+		====================================================
+		Spatial Interaction
+		Scroll owns timeline progress.
+		Pointer only adds cinematic depth on the current frame.
+		====================================================
+		*/
+		spatial: {
+			enabled: false,
+			allowed: false,
+			intensity: 0,
+			scaleBoost: 0,
+			lerp: 0.08,
+			targetX: 0,
+			targetY: 0,
+			currentX: 0,
+			currentY: 0,
+			dirty: false,
+			epsilon: 0.0008
+		},
+
+		spatialProfiles: {
+			mobile: {
+				allowed: false,
+				intensity: 0,
+				scaleBoost: 0,
+				lerp: 0.12
+			},
+			tablet: {
+				allowed: true,
+				intensity: 0.45,
+				scaleBoost: 0.03,
+				lerp: 0.1
+			},
+			desktop: {
+				allowed: true,
+				intensity: 1,
+				scaleBoost: 0.055,
+				lerp: 0.08
+			}
+		},
 
 		sceneStates: {
 			BOOT: "BOOT",
@@ -93,7 +210,7 @@ Status  : Development
 		stateTransitions: {
 			BOOT: ["LOADING", "DESTROYED"],
 			LOADING: ["READY", "DESTROYED"],
-			READY: ["PLAYING", "DESTROYED"],
+			READY: ["PLAYING", "PAUSED", "FINISHED", "DESTROYED"],
 			PLAYING: ["PAUSED", "FINISHED", "DESTROYED"],
 			PAUSED: ["PLAYING", "FINISHED", "DESTROYED"],
 			FINISHED: ["DESTROYED"],
@@ -153,6 +270,12 @@ Status  : Development
 				current: nextState
 			};
 
+			if (nextState === this.sceneStates.FINISHED) {
+				payload.progress = 1;
+				payload.frame = this.timeline.targetFrame;
+				payload.frameCount = this.storyConfig.frameCount;
+			}
+
 			const events = Array.isArray(eventNames)
 				? eventNames
 				: [eventNames];
@@ -167,17 +290,33 @@ Status  : Development
 
 			if (nextState === this.sceneStates.PLAYING) {
 				this.timeline.playing = true;
+				this.syncSpatialLifecycle();
+				return;
+			}
+
+			if (nextState === this.sceneStates.FINISHED) {
+				this.timeline.playing = false;
+				this.freezeAfterFinish();
 				return;
 			}
 
 			if (
 				nextState === this.sceneStates.PAUSED ||
-				nextState === this.sceneStates.FINISHED ||
 				nextState === this.sceneStates.DESTROYED ||
 				nextState === this.sceneStates.BOOT
 			) {
 				this.timeline.playing = false;
 			}
+
+			this.syncSpatialLifecycle();
+
+		},
+
+		freezeAfterFinish() {
+
+			this.disableSpatialInteraction(true);
+			this.stopSpatialLoop();
+			this.cancelRenderLifecycle();
 
 		},
 
@@ -249,10 +388,15 @@ Status  : Development
 			this.currentFrame = -1;
 			this.pendingFrame = null;
 			this.renderScheduled = false;
+			this._forceRender = false;
 			this._rafId = null;
 			this._dpr = 1;
 			this._orientationHandler = null;
 			this._resizeTimer = null;
+			this._pointerHandler = null;
+			this._pointerLeaveHandler = null;
+			this.stopSpatialLoop();
+			this.resetSpatialState(true);
 			this.gsapTimeline = null;
 			this._startRequested = false;
 			this.timeline.progress = 0;
@@ -408,39 +552,709 @@ Status  : Development
                 sy = (srcHeight - cropHeight) / 2;
             }
 
+			const spatialDraw = this.getSpatialDrawTransform(destWidth, destHeight);
+
             this.context.drawImage(
                 image,
                 sx,
                 sy,
                 cropWidth,
                 cropHeight,
-                0,
-                0,
-                destWidth,
-                destHeight
+                spatialDraw.dx,
+                spatialDraw.dy,
+                spatialDraw.drawWidth,
+                spatialDraw.drawHeight
             );
 
         },
+
+		getSpatialDrawTransform(destWidth, destHeight) {
+
+			const spatial = this.spatial;
+			const intensity = spatial.allowed ? spatial.intensity : 0;
+			const scaleBoost = spatial.scaleBoost * intensity;
+			const scale = 1 + scaleBoost;
+			const drawWidth = destWidth * scale;
+			const drawHeight = destHeight * scale;
+			const maxShiftX = (drawWidth - destWidth) / 2;
+			const maxShiftY = (drawHeight - destHeight) / 2;
+
+			return {
+				drawWidth: drawWidth,
+				drawHeight: drawHeight,
+				dx: (destWidth - drawWidth) / 2 - spatial.currentX * maxShiftX,
+				dy: (destHeight - drawHeight) / 2 - spatial.currentY * maxShiftY
+			};
+
+		},
+
+		getBreakpointName() {
+
+			const breakpoints = window.KadimConstants && window.KadimConstants.Breakpoints
+				? window.KadimConstants.Breakpoints
+				: { MOBILE: 768, TABLET: 1024 };
+			const width = window.innerWidth || 0;
+
+			if (width <= breakpoints.MOBILE) return "mobile";
+			if (width <= breakpoints.TABLET) return "tablet";
+
+			return "desktop";
+
+		},
+
+		resolveSpatialProfile() {
+
+			const profileName = this.getBreakpointName();
+			const profile = this.spatialProfiles[profileName] || this.spatialProfiles.desktop;
+			const coarsePointer = window.matchMedia
+				? window.matchMedia("(pointer: coarse)").matches
+				: false;
+
+			if (profileName === "mobile" || (coarsePointer && profileName !== "desktop")) {
+				return this.spatialProfiles.mobile;
+			}
+
+			return profile;
+
+		},
+
+		applySpatialProfile() {
+
+			const profile = this.resolveSpatialProfile();
+
+			this.spatial.allowed = profile.allowed === true;
+			this.spatial.intensity = profile.intensity;
+			this.spatial.scaleBoost = profile.scaleBoost;
+			this.spatial.lerp = profile.lerp;
+
+		},
+
+		isSpatialStateActive() {
+
+			return (
+				this.state === this.sceneStates.READY ||
+				this.state === this.sceneStates.PLAYING ||
+				this.state === this.sceneStates.PAUSED
+			);
+
+		},
+
+		syncSpatialLifecycle() {
+
+			if (this._destroyed || !this.initialized) {
+				this.disableSpatialInteraction(true);
+				return;
+			}
+
+			this.applySpatialProfile();
+
+			if (this.isSpatialStateActive() && this.spatial.allowed) {
+				this.enableSpatialInteraction();
+				return;
+			}
+
+			this.disableSpatialInteraction(false);
+
+		},
+
+		enableSpatialInteraction() {
+
+			this.spatial.enabled = true;
+			this.startSpatialLoop();
+
+		},
+
+		disableSpatialInteraction(hardReset) {
+
+			this.spatial.enabled = false;
+			this.spatial.targetX = 0;
+			this.spatial.targetY = 0;
+
+			if (hardReset) {
+				this.resetSpatialState(true);
+				this.stopSpatialLoop();
+				return;
+			}
+
+			this.spatial.dirty = true;
+			this.startSpatialLoop();
+
+		},
+
+		resetSpatialState(stopMotion) {
+
+			this.spatial.targetX = 0;
+			this.spatial.targetY = 0;
+			this.spatial.currentX = 0;
+			this.spatial.currentY = 0;
+			this.spatial.dirty = false;
+
+			if (stopMotion) {
+				this.spatial.enabled = false;
+			}
+
+		},
+
+		getSpatialState() {
+
+			return {
+				enabled: this.spatial.enabled,
+				allowed: this.spatial.allowed,
+				x: this.spatial.currentX,
+				y: this.spatial.currentY,
+				targetX: this.spatial.targetX,
+				targetY: this.spatial.targetY,
+				intensity: this.spatial.intensity
+			};
+
+		},
+
+		normalizePointerPosition(clientX, clientY) {
+
+			if (!this.canvas) {
+				return { x: 0, y: 0 };
+			}
+
+			const rect = this.canvas.getBoundingClientRect();
+
+			if (!rect.width || !rect.height) {
+				return { x: 0, y: 0 };
+			}
+
+			const x = ((clientX - rect.left) / rect.width) * 2 - 1;
+			const y = ((clientY - rect.top) / rect.height) * 2 - 1;
+
+			return {
+				x: Math.max(-1, Math.min(1, x)),
+				y: Math.max(-1, Math.min(1, y))
+			};
+
+		},
+
+		handlePointerMove(event) {
+
+			if (this._destroyed || !this.initialized) return;
+			if (!this.spatial.enabled) return;
+			if (event.pointerType && event.pointerType !== "mouse") return;
+
+			const point = this.normalizePointerPosition(event.clientX, event.clientY);
+
+			this.spatial.targetX = point.x;
+			this.spatial.targetY = point.y;
+			this.spatial.dirty = true;
+			this.startSpatialLoop();
+
+		},
+
+		handlePointerLeave() {
+
+			if (this._destroyed || !this.initialized) return;
+
+			this.spatial.targetX = 0;
+			this.spatial.targetY = 0;
+			this.spatial.dirty = true;
+			this.startSpatialLoop();
+
+		},
+
+		startSpatialLoop() {
+
+			if (this._spatialRafId !== null) return;
+
+			const tick = () => {
+
+				this._spatialRafId = null;
+
+				if (this._destroyed || !this.initialized) return;
+
+				const moved = this.updateSpatialMotion();
+
+				if (moved) {
+					this.requestSpatialRender();
+				}
+
+				if (this.shouldContinueSpatialLoop()) {
+					this._spatialRafId = requestAnimationFrame(tick);
+				}
+
+			};
+
+			this._spatialRafId = requestAnimationFrame(tick);
+
+		},
+
+		stopSpatialLoop() {
+
+			if (this._spatialRafId === null) return;
+
+			cancelAnimationFrame(this._spatialRafId);
+			this._spatialRafId = null;
+
+		},
+
+		shouldContinueSpatialLoop() {
+
+			if (this._destroyed || !this.initialized) return false;
+
+			const spatial = this.spatial;
+			const dx = Math.abs(spatial.targetX - spatial.currentX);
+			const dy = Math.abs(spatial.targetY - spatial.currentY);
+
+			return spatial.dirty || dx > spatial.epsilon || dy > spatial.epsilon;
+
+		},
+
+		updateSpatialMotion() {
+
+			const spatial = this.spatial;
+			const lerp = spatial.lerp;
+			const previousX = spatial.currentX;
+			const previousY = spatial.currentY;
+			const nextX = previousX + (spatial.targetX - previousX) * lerp;
+			const nextY = previousY + (spatial.targetY - previousY) * lerp;
+			const settled =
+				Math.abs(spatial.targetX - nextX) <= spatial.epsilon &&
+				Math.abs(spatial.targetY - nextY) <= spatial.epsilon;
+
+			spatial.currentX = settled ? spatial.targetX : nextX;
+			spatial.currentY = settled ? spatial.targetY : nextY;
+			spatial.dirty = !settled;
+
+			return (
+				Math.abs(spatial.currentX - previousX) > spatial.epsilon ||
+				Math.abs(spatial.currentY - previousY) > spatial.epsilon
+			);
+
+		},
+
+		requestSpatialRender() {
+
+			if (this._destroyed || !this.initialized || !this.storyStarted) return;
+
+			const frame = this.currentFrame >= 0
+				? this.currentFrame
+				: this.timeline.targetFrame;
+
+			this.requestRender(frame, true);
+
+		},
 		
 		initializeStory() {
 
 			console.log("[KADIM][HERO] Story Configuration Ready");
-			console.table(this.storyConfig);
+			console.table({
+				frameCount: this.storyConfig.frameCount,
+				scenes: this.storyConfig.scenes.length,
+				minimumFramesToStart: this.storyConfig.minimumFramesToStart
+			});
+
+			this.mountHeroShell();
+			this.bindMenuOffset();
+			this.startEnvironmentAnimations();
+			this.syncScenesToProgress(0);
+
+		},
+
+		mountHeroShell() {
+
+			if (this._heroShellMounted) return;
+
+			const stage =
+				document.querySelector(".kadim-sticky-hero") ||
+				document.getElementById("hero-stage");
+
+			if (!stage) {
+				console.warn("[KADIM][HERO] Hero stage not found — scene DOM skipped");
+				return;
+			}
+
+			if (!stage.querySelector(".atmosphere-layer")) {
+				const atmosphere = document.createElement("div");
+				atmosphere.className = "atmosphere-layer";
+				stage.insertBefore(atmosphere, stage.firstChild);
+			}
+
+			if (!stage.querySelector(".orb1")) {
+				const orb1 = document.createElement("div");
+				orb1.className = "light-orb orb1";
+				const orb2 = document.createElement("div");
+				orb2.className = "light-orb orb2";
+				stage.appendChild(orb1);
+				stage.appendChild(orb2);
+			}
+
+			this._sceneNodes = [];
+
+			const scenes = this.storyConfig.scenes || [];
+
+			for (let i = 0; i < scenes.length; i++) {
+				const spec = scenes[i];
+				let node = document.getElementById(spec.id);
+
+				if (!node) {
+					node = this.buildSceneElement(spec);
+					stage.appendChild(node);
+				}
+
+				node.setAttribute("data-start", String(spec.start));
+				node.setAttribute("data-end", String(spec.end));
+				node.style.opacity = "0";
+				node.style.pointerEvents = "none";
+
+				this._sceneNodes.push({
+					id: spec.id,
+					el: node,
+					spec: spec
+				});
+			}
+
+			if (!document.getElementById("kadim-gallery-trigger")) {
+				const trigger = document.createElement("section");
+				trigger.id = "kadim-gallery-trigger";
+				trigger.setAttribute("aria-hidden", "true");
+				document.body.appendChild(trigger);
+			}
+
+			if (!stage.querySelector("#hero-curtain")) {
+				const curtain = document.createElement("div");
+				curtain.id = "hero-curtain";
+				curtain.setAttribute("aria-hidden", "true");
+				stage.appendChild(curtain);
+			}
+
+			this._heroShellMounted = true;
+			console.log("[KADIM][STATUS] Hero shell mounted — scenes:", this._sceneNodes.length);
+
+		},
+
+		buildSceneElement(spec) {
+
+			const card = document.createElement("div");
+			card.className = "scene-card story-scene";
+			card.id = spec.id;
+
+			if (spec.variant) {
+				card.classList.add("scene-" + spec.variant);
+			}
+
+			card.innerHTML =
+				'<div class="artifact a1"></div>' +
+				'<div class="artifact a2"></div>' +
+				'<div class="artifact a3"></div>' +
+				'<div class="glass-panel">' +
+					(spec.icon === "drop"
+						? '<div class="scene-icon"><svg viewBox="0 0 100 100"><path d="M50 10 C70 35 85 50 85 68 C85 86 70 95 50 95 C30 95 15 86 15 68 C15 50 30 35 50 10" fill="#ffc136"/></svg></div>'
+						: "") +
+					(spec.icon === "diamond"
+						? '<div class="scene-icon"><svg viewBox="0 0 100 100"><polygon points="50,10 90,40 50,90 10,40" fill="#8b5e3c"/></svg></div>'
+						: "") +
+					'<div class="title-stack">' +
+						'<span class="title-back">' + spec.title + "</span>" +
+						'<span class="title-main">' + spec.title + "</span>" +
+						'<span class="title-front">' + spec.title + "</span>" +
+					"</div>" +
+					'<p class="kadim-desc">' + spec.description + "</p>" +
+				"</div>";
+
+			return card;
+
+		},
+
+		lerp(a, b, t) {
+
+			return a + (b - a) * t;
+
+		},
+
+		lerpPose(fromPose, toPose, t) {
+
+			const keys = ["opacity", "x", "y", "z", "scale", "rotateX", "rotateY", "rotateZ"];
+			const out = {};
+
+			for (let i = 0; i < keys.length; i++) {
+				const key = keys[i];
+				const a = typeof fromPose[key] === "number" ? fromPose[key] : (key === "opacity" || key === "scale" ? (key === "scale" ? 1 : 0) : 0);
+				const b = typeof toPose[key] === "number" ? toPose[key] : a;
+				out[key] = this.lerp(a, b, t);
+			}
+
+			return out;
+
+		},
+
+		applyPose(el, pose) {
+
+			if (!el || !pose) return;
+
+			const x = pose.x || 0;
+			const y = pose.y || 0;
+			const z = pose.z || 0;
+			const scale = typeof pose.scale === "number" ? pose.scale : 1;
+			const rx = pose.rotateX || 0;
+			const ry = pose.rotateY || 0;
+			const rz = pose.rotateZ || 0;
+
+			el.style.opacity = String(pose.opacity);
+			el.style.transform =
+				"translate3d(" + x + "px," + y + "px," + z + "px) " +
+				"rotateX(" + rx + "deg) rotateY(" + ry + "deg) rotateZ(" + rz + "deg) " +
+				"scale(" + scale + ")";
+			el.style.pointerEvents = pose.opacity > 0.05 ? "auto" : "none";
+
+		},
+
+		resolveScenePose(spec, progress) {
+
+			const enterStart = spec.start;
+			const enterEnd = spec.start + (spec.enterDuration || 0.15);
+			const exitStart = spec.end;
+			const exitEnd = spec.end + (spec.exitDuration || 0.1);
+
+			if (progress < enterStart) {
+				return spec.enter;
+			}
+
+			if (progress < enterEnd) {
+				const t = (progress - enterStart) / Math.max(0.0001, enterEnd - enterStart);
+				return this.lerpPose(spec.enter, spec.active, Math.min(1, Math.max(0, t)));
+			}
+
+			if (progress < exitStart) {
+				return spec.active;
+			}
+
+			if (progress < exitEnd) {
+				const t = (progress - exitStart) / Math.max(0.0001, exitEnd - exitStart);
+				return this.lerpPose(spec.active, spec.exit, Math.min(1, Math.max(0, t)));
+			}
+
+			return spec.exit;
+
+		},
+
+		syncScenesToProgress(progress) {
+
+			if (!this._sceneNodes || !this._sceneNodes.length) return;
+
+			for (let i = 0; i < this._sceneNodes.length; i++) {
+				const entry = this._sceneNodes[i];
+				const pose = this.resolveScenePose(entry.spec, progress);
+				this.applyPose(entry.el, pose);
+			}
+
+		},
+
+		syncCurtainToProgress(progress) {
+
+			const curtain =
+				document.getElementById("hero-curtain") ||
+				document.querySelector("#hero-stage #hero-curtain");
+
+			if (!curtain) return;
+
+			const cfg = this.storyConfig.curtain || { start: 0.88, end: 1.0 };
+			let alpha = 0;
+
+			if (progress >= cfg.start) {
+				alpha = (progress - cfg.start) / Math.max(0.0001, cfg.end - cfg.start);
+			}
+
+			curtain.style.opacity = String(Math.min(1, Math.max(0, alpha)));
+
+		},
+
+		bindMenuOffset() {
+
+			const self = this;
+
+			function updateMenuOffset() {
+
+				const header =
+					document.querySelector(".site-header") ||
+					document.querySelector(".main-header-bar");
+				const headerHeight = header
+					? header.offsetHeight
+					: self.storyConfig.fallbackHeaderHeight;
+				const offset = headerHeight + self.storyConfig.headerExtraOffset;
+
+				document.documentElement.style.setProperty(
+					"--astra-menu-offset",
+					offset + "px"
+				);
+
+			}
+
+			this._menuOffsetHandler = updateMenuOffset;
+			updateMenuOffset();
+			this.bindWindowEvent("resize", this._menuOffsetHandler);
+			window.addEventListener("load", this._menuOffsetHandler);
+
+		},
+
+		startEnvironmentAnimations() {
+
+			this.destroyEnvironmentAnimations();
+
+			const env = this.storyConfig.environment || {};
+			const gsap = window.gsap;
+
+			if (!gsap || !env.artifactLoops) {
+				document.documentElement.classList.add("kadim-env-css");
+				return;
+			}
+
+			const tweens = this._envTweens;
+
+			tweens.push(gsap.to(".orb1", {
+				xPercent: 50,
+				yPercent: 40,
+				scale: 2.2,
+				opacity: 0.95,
+				duration: 6,
+				repeat: -1,
+				yoyo: true,
+				ease: "sine.inOut"
+			}));
+
+			tweens.push(gsap.to(".orb2", {
+				xPercent: -50,
+				yPercent: -40,
+				scale: 2.5,
+				opacity: 0.85,
+				duration: 7,
+				repeat: -1,
+				yoyo: true,
+				ease: "sine.inOut"
+			}));
+
+			if (env.cardPointerTilt) {
+				const self = this;
+				const maxX = env.pointerTiltMaxX || 30;
+				const maxY = env.pointerTiltMaxY || 20;
+
+				this._scenePointerHandler = function (event) {
+
+					if (self._destroyed || !self.isPlaying()) return;
+
+					const x = (event.clientX / window.innerWidth - 0.5) * maxX;
+					const y = (event.clientY / window.innerHeight - 0.5) * maxY;
+
+					gsap.to(".scene-card", {
+						rotationY: x,
+						rotationX: -y,
+						duration: 1,
+						ease: "power2.out",
+						overwrite: "auto"
+					});
+
+				};
+
+				window.addEventListener("mousemove", this._scenePointerHandler);
+			}
+
+			console.log("[KADIM][STATUS] Environment animations started");
+
+		},
+
+		destroyEnvironmentAnimations() {
+
+			document.documentElement.classList.remove("kadim-env-css");
+
+			if (this._scenePointerHandler) {
+				window.removeEventListener("mousemove", this._scenePointerHandler);
+				this._scenePointerHandler = null;
+			}
+
+			for (let i = 0; i < this._envTweens.length; i++) {
+				const tween = this._envTweens[i];
+				if (tween && typeof tween.kill === "function") {
+					tween.kill();
+				}
+			}
+
+			this._envTweens.length = 0;
+
+			if (window.gsap) {
+				window.gsap.killTweensOf(".orb1");
+				window.gsap.killTweensOf(".orb2");
+				window.gsap.killTweensOf(".scene-card");
+				window.gsap.killTweensOf(".a1");
+				window.gsap.killTweensOf(".a2");
+				window.gsap.killTweensOf(".a3");
+			}
+
+		},
+
+		destroySceneRuntime() {
+
+			this.destroyEnvironmentAnimations();
+
+			if (this._menuOffsetHandler) {
+				window.removeEventListener("load", this._menuOffsetHandler);
+				this._menuOffsetHandler = null;
+			}
+
+			this._sceneNodes = [];
+			this._heroShellMounted = false;
+
 		},
 		
 		buildFrameUrl(index) {
 
 			const config = this.storyConfig;
+			const pad = config.framePad || 4;
+			const base = this.resolveAssetBase();
+			const frameNumber = String(index + 1).padStart(pad, "0");
 
 			return (
-				"https://kadimmuhabbetler.com.tr/wp-content/uploads/" +
-				config.frameFolder +
-				"/" +
+				base +
 				config.filePrefix +
-				String(index + 1).padStart(3, "0") +
+				frameNumber +
 				"." +
 				config.fileExtension
 			);
+
+		},
+
+		resolveAssetBase() {
+
+			const configured = this.storyConfig.assetBase;
+
+			if (configured && typeof configured === "string") {
+				return configured.charAt(configured.length - 1) === "/"
+					? configured
+					: configured + "/";
+			}
+
+			if (
+				window.location &&
+				typeof window.location.pathname === "string" &&
+				window.location.pathname.indexOf("/test/") !== -1
+			) {
+				return "../assets/img/";
+			}
+
+			return "/kadim-engine/assets/img/";
+
+		},
+
+		progressToFrameIndex(progress) {
+
+			const clamped = Math.max(0, Math.min(1, progress));
+			const lastIndex = Math.max(0, this.storyConfig.frameCount - 1);
+
+			return Math.round(clamped * lastIndex);
+
+		},
+
+		frameIndexToProgress(frameIndex) {
+
+			const lastIndex = Math.max(0, this.storyConfig.frameCount - 1);
+
+			if (lastIndex === 0) return 0;
+
+			return Math.max(0, Math.min(1, frameIndex / lastIndex));
+
 		},
 		
 		initFrameSlots() {
@@ -842,9 +1656,9 @@ Status  : Development
 		},
 
 
-        renderFrame(index) {
+        renderFrame(index, force) {
 
-            if (index === this.currentFrame) return true;
+            if (!force && index === this.currentFrame) return true;
             if (!this.initialized || !this.context) return false;
 
             const image = this.getReadyImage(index);
@@ -861,11 +1675,12 @@ Status  : Development
 
         },
 
-        requestRender(index) {
+        requestRender(index, force) {
 
 			if (this._destroyed) return;
 
             this.pendingFrame = index;
+			this._forceRender = force === true;
 
             if (this.renderScheduled) return;
 
@@ -878,18 +1693,21 @@ Status  : Development
 
                 if (!this.initialized || !this.context) {
                     this.pendingFrame = null;
+					this._forceRender = false;
                     return;
                 }
 
                 if (this.pendingFrame === null) return;
 
                 const frame = this.pendingFrame;
-                const rendered = this.renderFrame(frame);
+				const forceRender = this._forceRender === true;
+				this._forceRender = false;
+                const rendered = this.renderFrame(frame, forceRender);
 
                 if (rendered) {
                     this.pendingFrame = null;
                 } else {
-                    this.requestRender(frame);
+                    this.requestRender(frame, forceRender);
                 }
 
             });
@@ -900,19 +1718,48 @@ Status  : Development
 
 			if (this._destroyed || !this.initialized) return;
 
-            progress=Math.max(0,Math.min(1,progress));
+			if (
+				this.state === this.sceneStates.FINISHED ||
+				this.state === this.sceneStates.DESTROYED
+			) {
+				return;
+			}
 
-            this.timeline.progress=progress;
+            progress = Math.max(0, Math.min(1, progress));
 
-            const frame=Math.round(progress*(this.storyConfig.frameCount-1));
+            this.timeline.progress = progress;
 
-            if(frame!==this.timeline.targetFrame){
-                this.timeline.targetFrame=frame;
+            const frame = this.progressToFrameIndex(progress);
+
+            if (frame !== this.timeline.targetFrame) {
+                this.timeline.targetFrame = frame;
                 this.reconcileWindow(frame, "scrub");
                 this.requestRender(frame);
             }
 
+			this.syncScenesToProgress(progress);
+			this.syncCurtainToProgress(progress);
+
+			if (progress >= 1) {
+				this.finish();
+			}
+
         },
+
+		pause() {
+
+			if (this._destroyed || !this.initialized) return false;
+
+			if (
+				this.state !== this.sceneStates.PLAYING &&
+				this.state !== this.sceneStates.READY
+			) {
+				return false;
+			}
+
+			return this.setState(this.sceneStates.PAUSED);
+
+		},
 
         playTimeline(){
 
@@ -968,8 +1815,21 @@ Status  : Development
 			if (this._destroyed || !this.initialized) return;
             if (!this.canvas) return;
 
+			if (this.state === this.sceneStates.FINISHED) {
+				this.applyCanvasDimensions();
+				this.configureContext();
+
+				const finishedFrame = this.currentFrame >= 0
+					? this.currentFrame
+					: this.storyConfig.frameCount - 1;
+
+				this.renderFrame(finishedFrame, true);
+				return;
+			}
+
             this.applyCanvasDimensions();
             this.configureContext();
+			this.syncSpatialLifecycle();
 
             if (!this.storyStarted) return;
 
@@ -977,8 +1837,7 @@ Status  : Development
                 ? this.currentFrame
                 : this.timeline.targetFrame;
 
-            this.currentFrame = -1;
-            this.requestRender(frame);
+            this.requestRender(frame, true);
 
         },
 
@@ -1005,8 +1864,16 @@ Status  : Development
 
             this._resizeHandler = this.handleResizeEvent.bind(this);
 			this._orientationHandler = this.handleResizeEvent.bind(this);
+			this._pointerHandler = this.handlePointerMove.bind(this);
+			this._pointerLeaveHandler = this.handlePointerLeave.bind(this);
+
             this.bindWindowEvent("resize", this._resizeHandler);
 			this.bindWindowEvent("orientationchange", this._orientationHandler);
+			this.bindWindowEvent("pointermove", this._pointerHandler);
+			this.bindWindowEvent("pointerleave", this._pointerLeaveHandler);
+			this.bindDocumentEvent("mouseleave", this._pointerLeaveHandler);
+
+			this.syncSpatialLifecycle();
 
         },
 
@@ -1018,6 +1885,7 @@ Status  : Development
 				const binding = this._eventBindings[i];
 
 				if (
+					binding.target === window &&
 					binding.eventName === eventName &&
 					binding.handler === handler
 				) {
@@ -1028,6 +1896,33 @@ Status  : Development
 			window.addEventListener(eventName, handler);
 
 			this._eventBindings.push({
+				target: window,
+				eventName: eventName,
+				handler: handler
+			});
+
+		},
+
+		bindDocumentEvent(eventName, handler) {
+
+			if (!eventName || !handler || !document) return;
+
+			for (let i = 0; i < this._eventBindings.length; i++) {
+				const binding = this._eventBindings[i];
+
+				if (
+					binding.target === document &&
+					binding.eventName === eventName &&
+					binding.handler === handler
+				) {
+					return;
+				}
+			}
+
+			document.addEventListener(eventName, handler);
+
+			this._eventBindings.push({
+				target: document,
 				eventName: eventName,
 				handler: handler
 			});
@@ -1041,11 +1936,14 @@ Status  : Development
 				this._resizeTimer = null;
 			}
 
+			this.stopSpatialLoop();
+
 			for (let i = 0; i < this._eventBindings.length; i++) {
 
 				const binding = this._eventBindings[i];
+				const target = binding.target || window;
 
-				window.removeEventListener(
+				target.removeEventListener(
 					binding.eventName,
 					binding.handler
 				);
@@ -1055,6 +1953,8 @@ Status  : Development
 			this._eventBindings.length = 0;
 			this._resizeHandler = null;
 			this._orientationHandler = null;
+			this._pointerHandler = null;
+			this._pointerLeaveHandler = null;
 
         },
 
@@ -1065,8 +1965,10 @@ Status  : Development
 				this._rafId = null;
 			}
 
+			this.stopSpatialLoop();
 			this.renderScheduled = false;
 			this.pendingFrame = null;
+			this._forceRender = false;
 
 		},
 
@@ -1098,8 +2000,31 @@ Status  : Development
 			if (this._destroyed || !this.initialized) return;
 			if (this.state === this.sceneStates.FINISHED) return;
 
+			if (!this.canTransitionTo(this.sceneStates.FINISHED)) {
+				console.warn(
+					"[KADIM][HERO][STATE] Cannot finish from:",
+					this.state
+				);
+				return;
+			}
+
+			const lastFrame = this.storyConfig.frameCount - 1;
+
+			this.timeline.progress = 1;
+			this.timeline.targetFrame = lastFrame;
+			this.reconcileWindow(lastFrame, "finish");
+			this.renderFrame(lastFrame, true);
+
             console.log("[KADIM][HERO] Module Finish");
-            this.setState(this.sceneStates.FINISHED);
+
+			// Freeze cinematic runtime before handoff
+			this.destroyEnvironmentAnimations();
+			this.cancelRenderLifecycle();
+			this.stopSpatialLoop();
+
+			const transitioned = this.setState(this.sceneStates.FINISHED);
+
+			if (!transitioned) return;
 
 			if (
 				window.KadimHeroController &&
@@ -1107,6 +2032,7 @@ Status  : Development
 			) {
 				window.KadimHeroController.finish();
 			}
+
         },
 
         destroy() {
@@ -1119,6 +2045,8 @@ Status  : Development
 			this.killTimelines();
             this.unbindEvents();
 			this.abortPreloadLifecycle();
+			this.resetSpatialState(true);
+			this.destroySceneRuntime();
 
             this.frameSlots = [];
 
@@ -1140,6 +2068,7 @@ Status  : Development
             this._windowCenter = 0;
             this._loadIdCounter = 0;
             this._dpr = 1;
+			this._forceRender = false;
             this.initialized = false;
 
         }

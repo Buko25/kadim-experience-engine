@@ -1,0 +1,41 @@
+# Kadim Experience Engine - Proje Anayasası
+
+## 1. Mimari Prensipler
+- Architecture Freeze: Mimari yapı değiştirilemez.
+- Modülerlik: Her modül (Hero, Gallery, Transition) kendi içinde izole çalışır.
+- Sorumluluk Ayrımı: Gallery Engine, bir "Scene Launcher"dır; asset yükleme sorumluluğu PlayCanvas'a aittir.
+
+## 2. Geliştirme Kuralları
+- ES Modules standartlarına sadık kal.
+- Global değişken kullanma.
+- Kod yazarken her zaman `@05_PROJECT_STATUS.md` ve `@04_DECISION_LOG.md` dosyalarını kontrol et.
+- Her modül tesliminde @34_TESTING_GUIDE.md kurallarına göre test edilebilirlik (loglar ve getState) ekle.
+
+## 3. Gallery Modülü Entegrasyonu
+- @gallery-shell.html: Gallery'nin DOM yapısıdır. Değiştirilemez.
+- @gallery.config.json: Konfigürasyon kaynağıdır. Hard-coded linkler kullanma, bu dosyayı referans al.
+- Event Trigger: `kadim:hero:finished` sinyalini dinle. Sinyal gelince geçişi başlat.
+- Scene Launcher: Gallery Engine, iFrame başlatıcı (launcher) olarak çalışır.
+
+## 4. AI Davranış Kuralları
+- Tahmin etme; bilgiyi dokümanlardan al.
+- Her kod tesliminden sonra PROJECT_STATUS.md'yi güncelle.
+- Bir modülü test edip tamamlamadan diğerine geçme.
+
+# KADIM FINAL SYNC - MASTER PLAN
+
+## 1. Hero Module Expansion (Eski Projeden Taşıma)
+- Hero sahnesindeki tüm animasyonları (storyConfig) motorun `kadim.hero.js` dosyasındaki `preload` ve `render` döngülerine dahil et.
+- Frame indexleri `0000-0407` arası tanımlı. `storyConfig` içindeki animasyon tetikleyicilerini, eski sistemden buraya map et.
+
+## 2. Global State Sync
+- `kadim:hero:finished` sinyali ile tüm kaynakları (RAF, Memory, EventListeners) `destroy()` et.
+- `kadim:gallery:ready` sinyali sonrası, motorun `PAUSED` moduna geçtiğini doğrula.
+
+## 3. Transition Bridge (Final)
+- Transition video bittiğinde, `iframe` yüklenmiş mi (ready state) kontrol et.
+- Eğer iFrame henüz hazır değilse, `kadimTransition` overlay'i (blur ekran) iFrame yüklenene kadar `loading` state'inde (spinner ile) beklesin.
+
+## 4. Test Bed Final
+- `engine-test.html` içerisindeki tüm `console.log` çıktılarını temizle. 
+- Sadece `[KADIM][STATUS]` loglarını bırak.

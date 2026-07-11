@@ -1,0 +1,70 @@
+<div class="kadim-transition-overlay" id="kadimTransition">
+
+    <video
+        class="kadim-transition-video"
+        id="kadimIntroVideo"
+        autoplay
+        muted
+        playsinline
+        loop>
+
+        <source src="/wp-content/uploads/2026/06/Logo_hareketli.mp4" type="video/mp4">
+
+    </video>
+
+    <div class="kadim-transition-text">
+        Dijital Galeri Hazırlanıyor</br>Yön tuşlarını veya navigasyon noktalarını</br>kullanarak eserleri keşfedebilirsiniz
+    </div>
+
+</div>
+
+
+
+<div class="kadim-galeri-wrapper" id="kadimGaleriWrapper">
+
+    <div class="kadim-loading-bar" id="kadimLoadingBar"></div>
+
+    <iframe
+        id="kadimFrame"
+        src="https://kadimmuhabbetler.com.tr/dijital-galeri/"
+        allow="autoplay; fullscreen; xr-spatial-tracking">
+    </iframe>
+
+    <div class="kadim-rotate-overlay" id="kadimRotateOverlay">
+        Telefonu yatay çevirin
+    </div>
+
+</div>
+
+<script>
+(function () {
+
+    const frame = document.getElementById("kadimFrame");
+    const loader = document.getElementById("kadimLoadingBar");
+    const overlay = document.getElementById("kadimRotateOverlay");
+
+    // loader kapat
+    frame.onload = function () {
+        setTimeout(() => {
+            loader.style.display = "none";
+        }, 800);
+    };
+
+    function checkOrientation() {
+        const isPortrait = window.innerHeight > window.innerWidth;
+        const isMobile = window.innerWidth < 900;
+
+        if (isMobile && isPortrait) {
+            overlay.style.display = "flex";
+        } else {
+            overlay.style.display = "none";
+        }
+    }
+
+    checkOrientation();
+    window.addEventListener("resize", checkOrientation);
+    window.addEventListener("orientationchange", checkOrientation);
+
+})();
+</script>
+

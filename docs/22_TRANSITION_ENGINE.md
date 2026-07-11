@@ -2,16 +2,27 @@
 
 ## TR
 
-Geçiş animasyonlarını merkezi olarak yönetecektir.
+### Amaç
+Hero → Gallery geçişini yönetir. Gallery iframe yüklemez.
 
-Amaç:
-- Hero → Gallery
-- Gallery → Diğer bölümler
+### Akış
+1. Dinler: `kadim:hero:finished`
+2. Overlay gösterir + intro video `play()`
+3. Emit: `kadim:transition:start`
+4. Video bitince overlay fade-out
+5. Emit: `kadim:transition:ended` (+ legacy `kadim:transition:end`)
 
-Bu modül Hero Engine içine eklenmeyecektir.
+### Public API
+- initialize() / init()
+- start(payload?)
+- destroy()
+- getState()
+
+### Gallery bağı
+Gallery Engine yalnızca `kadim:transition:ended` sonrası iframe `src` atar.
 
 ---
 
 ## EN
 
-Dedicated transition manager between major experiences. Independent from Hero Engine.
+Transition Engine owns the intro overlay/video between Hero and Gallery. It emits `kadim:transition:ended` when complete so Gallery can safely start iframe loading.

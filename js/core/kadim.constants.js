@@ -64,6 +64,22 @@ Status  : Development
 
 		},
 
+		/* ==========================================
+		   GALLERY STATES
+		========================================== */
+
+		GalleryStates: {
+
+			IDLE: "IDLE",
+
+			INITIALIZED: "INITIALIZED",
+
+			RUNNING: "RUNNING",
+
+			DESTROYED: "DESTROYED"
+
+		},
+
         /* ==========================================
            ENGINE MODULES
         ========================================== */
@@ -112,6 +128,8 @@ Status  : Development
 
             TRANSITION_END: "kadim:transition:end",
 
+            TRANSITION_ENDED: "kadim:transition:ended",
+
             GALLERY_LOADING: "kadim:gallery:loading",
 
             GALLERY_READY: "kadim:gallery:ready",
@@ -150,7 +168,10 @@ Status  : Development
 
             GALLERY_CHECK_INTERVAL: 250,
 
-            SCROLL_LOCK_DELAY: 300
+            SCROLL_LOCK_DELAY: 300,
+
+            /** Auto-release scroll lock so WP content below becomes reachable */
+            SCROLL_LOCK_AUTO_RELEASE_MS: 30000
 
         }
 

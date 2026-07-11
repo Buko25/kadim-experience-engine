@@ -31,6 +31,8 @@ Status  : Development
 
         startedAt: null,
 
+		_galleryReadyBound: false,
+
         register(name, module) {
 
             if (modules.has(name)) {
@@ -123,7 +125,67 @@ Status  : Development
 
             }
 
+			this.bindGalleryReadyPause();
+
         },
+
+		/**
+		 * Global pause hook — used after Gallery Scene Launcher is ready.
+		 */
+		pause() {
+
+			this.setState(window.KadimConstants.States.PAUSED);
+
+			const hero = window.KadimHero;
+
+			if (hero && typeof hero.pause === "function") {
+				hero.pause();
+			}
+
+			console.log("[KADIM][STATUS] Engine paused (gallery ready)");
+
+			return this.state;
+
+		},
+
+		resume() {
+
+			this.setState(window.KadimConstants.States.RUNNING);
+
+			const hero = window.KadimHero;
+
+			if (
+				hero &&
+				typeof hero.setState === "function" &&
+				hero.state === hero.sceneStates.PAUSED
+			) {
+				hero.setState(hero.sceneStates.PLAYING);
+			}
+
+			console.log("[KADIM][STATUS] Engine resumed");
+
+			return this.state;
+
+		},
+
+		bindGalleryReadyPause() {
+
+			if (this._galleryReadyBound || !window.KadimEvents || !window.KadimConstants) {
+				return;
+			}
+
+			const self = this;
+
+			window.KadimEvents.on(
+				window.KadimConstants.Events.GALLERY_READY,
+				function () {
+					self.pause();
+				}
+			);
+
+			this._galleryReadyBound = true;
+
+		},
 
         destroy() {
 

@@ -1,0 +1,271 @@
+/*
+====================================================
+
+KADIM EXPERIENCE ENGINE
+Style   : Gallery Transition
+File    : css/kadim.gallery.transition.css
+Version : 1.0.0-alpha
+
+Default: transition + gallery hidden (no interaction).
+Active only after kadim:hero:finished → .is-visible classes.
+
+====================================================
+*/
+
+body.kadim-gallery-transition,
+body.kadim-gallery-scroll-lock {
+    overflow: hidden;
+}
+
+/* -------------------------------------------------
+   TRANSITION OVERLAY — hidden until hero:finished
+------------------------------------------------- */
+
+#kadimTransition,
+.kadim-transition-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    inset: 0;
+    z-index: 9999;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    box-sizing: border-box;
+    padding: 1.5rem;
+
+    background: rgba(0, 0, 0, 0.92);
+    color: #d4b88a;
+
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+
+    /* Default: fully inert until hero:finished */
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transition:
+        opacity 1.4s ease,
+        visibility 1.4s ease,
+        backdrop-filter 1.4s ease,
+        -webkit-backdrop-filter 1.4s ease;
+}
+
+#kadimTransition.is-visible,
+.kadim-transition-overlay.is-visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+#kadimTransition.is-fading-out,
+.kadim-transition-overlay.is-fading-out {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+}
+
+.kadim-transition-video {
+    display: block;
+    width: 960px;
+    max-width: none;
+    flex: none;
+    height: auto;
+    object-fit: contain;
+    pointer-events: none;
+    background: #000;
+}
+
+.kadim-transition-text {
+    margin-top: 28px;
+    max-width: 36rem;
+    color: #d4b88a;
+    font-size: 13px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    text-align: center;
+    line-height: 1.6;
+    opacity: 0.95;
+}
+
+.kadim-transition-overlay.is-loading::after {
+    content: "";
+    position: absolute;
+    bottom: 12%;
+    left: 50%;
+    width: 42px;
+    height: 42px;
+    margin-left: -21px;
+    border: 2px solid rgba(212, 184, 138, 0.25);
+    border-top-color: #d4b88a;
+    border-radius: 50%;
+    animation: kadim-spin 0.9s linear infinite;
+}
+
+@keyframes kadim-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* -------------------------------------------------
+   GALLERY WRAPPER — inert until transition completes
+------------------------------------------------- */
+
+#kadimGaleriWrapper,
+.kadim-galeri-wrapper {
+    width: 100%;
+    position: relative;
+    z-index: 1;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+    margin: 20px auto;
+    aspect-ratio: 16 / 9;
+    max-height: 96vh;
+    max-width: 1200px;
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transition:
+        opacity 0.75s ease,
+        visibility 0.75s ease;
+}
+
+#kadimGaleriWrapper.is-visible,
+.kadim-galeri-wrapper.is-visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+#kadimGaleriWrapper iframe,
+#kadimGaleriWrapper #kadimFrame,
+.kadim-galeri-wrapper iframe,
+.kadim-galeri-wrapper #kadimFrame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #000;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    pointer-events: inherit;
+}
+
+.kadim-loading-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    width: 0;
+    z-index: 5;
+    background: linear-gradient(
+        90deg,
+        #d4b88a,
+        #fff8e7,
+        #d4b88a
+    );
+    animation: kadim-fill 3s ease-out forwards;
+    pointer-events: none;
+}
+
+#kadimGaleriWrapper.is-loaded .kadim-loading-bar,
+.kadim-galeri-wrapper.is-loaded .kadim-loading-bar {
+    display: none;
+    animation: none;
+}
+
+.kadim-rotate-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 20px;
+    color: #fff;
+}
+
+@keyframes kadim-fill {
+    to {
+        width: 100%;
+    }
+}
+
+body.kadim-gallery-ready #kadimGaleriWrapper,
+body.kadim-gallery-ready .kadim-galeri-wrapper {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+    aspect-ratio: unset;
+    z-index: 100;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+body.kadim-gallery-released #kadimGaleriWrapper,
+body.kadim-gallery-released .kadim-galeri-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 1200px;
+    margin: 20px auto;
+    aspect-ratio: 16 / 9;
+    max-height: 96vh;
+    border-radius: 12px;
+    z-index: 1;
+}
+
+#hero-curtain {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    background: #000;
+    opacity: 0;
+    transition: opacity 0.12s linear;
+}
+
+@media (max-width: 768px) {
+    .kadim-transition-video {
+        width: 65vw;
+        max-width: none;
+    }
+
+    .kadim-transition-text {
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        line-height: 1.6;
+        padding: 0 24px;
+    }
+
+    #kadimGaleriWrapper,
+    .kadim-galeri-wrapper {
+        width: 100%;
+        max-width: 100%;
+        margin: 12px auto;
+        border-radius: 0;
+    }
+}
