@@ -1,33 +1,40 @@
 # PROJECT STATUS
 
+Date: 2026-07-14
+
+Current focus: Final Hero -> Transition -> Gallery handoff stabilization
+
+Completed in this pass:
+- Hero final frame gate added: `kadim:hero:finished` is emitted only after the last frame is ready, drawn, and confirmed on the next RAF.
+- Hero finalizing viewport lock added to prevent Astra/WordPress header movement from pulling the Hero out of view.
+- Transition now emits `kadim:transition:ended` while the black overlay is still visible, so Gallery can prepare fullscreen underneath before the overlay fades out.
+- Gallery scroll lock now starts before wrapper activation; first-entry state is tracked separately from later re-entry.
+- CSS isolation added for `kadim-hero-active`, `kadim-hero-finalizing`, and `kadim-gallery-transition`.
+
+Open priority queue:
+1. Re-test on live WordPress with Astra header active.
+2. Validate first pass: final Hero frame -> blur/black overlay -> intro/logo -> PlayCanvas ready -> overlay fade-out.
+3. Validate second pass: Hero reverse -> Gallery re-entry without black overlay.
+4. Validate Gallery lock auto-release and smooth exit to WordPress content/footer.
+5. Verify console and network panel remain error-free on Hostinger.
+
 ## Türkçe
-**Tam deneyim akışı — Hero → Transition → Gallery (Lab hazır)**
+**Çift yönlü Scroll Bridge — Hero ↔ Gallery ↔ WP içerik**
 
 Tamamlandı:
-- Hero: 407 frame scroll, 3 data-driven sahne, frame sonuna yaklaşınca `#hero-curtain` karartma
-- Transition: `hero:finished` → site logosu/video + kullanım metni overlay
-- **Paralel preload**: Transition sırasında PlayCanvas iframe gizli yüklenir (PlayCanvas logosu gösterilmez)
-- Video biter, iframe henüz hazır değilse overlay spinner (`is-loading`) kalır
-- Her ikisi tamamlanınca `kadim:transition:ended` → Gallery wrapper sabit tam ekran reveal
-- Scroll lock / release: wheel-intent, Escape veya **30s auto-release** → WP içeriğine scroll
-- Lab: `test/engine-test.html` — shell inject, doğal scroll E2E, `[KADIM][STATUS]` logları
+- 30 sn sonra scroll kilidi kalkar; galeri **tam ekranda kalır** (gezmeye devam)
+- Aşağı scroll (intent) → yumuşak tam ekran çıkış → WP içeriğine devam
+- Alttan yukarı scroll → yumuşak tam ekrana geri giriş + kısa follow efekti
+- Tam ekranda ısrarlı yukarı scroll → Hero tersten scrub (son frame → baş)
+- Hero reverse bitince galeri inline restore + scroll bridge yeniden aktif
 
-Test:
-1. `test/engine-test.html` aç (yerel sunucu gerekli)
-2. Aşağı scroll et veya scrub panel kullan
-3. Perde + transition logo → galeri sabit tam ekran
-
-Sıradaki: WP tema enqueue doğrulama, production transition video path
+Test: `test/engine-test.html` — `#wp-content-stub` ile aşağı/yukarı geçişleri doğrula.
 
 ---
 ## English
-**Full experience flow — Hero → Transition → Gallery (Lab ready)**
+**Bidirectional Scroll Bridge — Hero ↔ Gallery ↔ WP content**
 
-Completed:
-- Hero curtain near frame end; scenes via `storyConfig`
-- Transition plays site intro while iframe preloads in background
-- Overlay spinner if video ends before iframe load
-- Gallery fixed fullscreen on `kadim-gallery-ready`
-- Lab E2E via natural scroll in `test/engine-test.html`
-
-Next: WP theme validation, production video asset path.
+- 30s: lock release, fullscreen kept
+- Scroll down: smooth exit to inline / WP content
+- Scroll up from below: smooth re-enter fullscreen with follow
+- Persistent scroll up in fullscreen: hero reverse scrub to frame 0

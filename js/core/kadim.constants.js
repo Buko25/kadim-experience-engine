@@ -138,6 +138,12 @@ Status  : Development
 
             GALLERY_LEFT: "kadim:gallery:left",
 
+            GALLERY_REENTERED: "kadim:gallery:reentered",
+
+            HERO_REVERSE_START: "kadim:hero:reverse:start",
+
+            HERO_REVERSE_END: "kadim:hero:reverse:end",
+
             CONTENT_ENTERED: "kadim:content:entered",
 
             FOOTER_ENTERED: "kadim:footer:entered"
@@ -170,8 +176,18 @@ Status  : Development
 
             SCROLL_LOCK_DELAY: 300,
 
-            /** Auto-release scroll lock so WP content below becomes reachable */
-            SCROLL_LOCK_AUTO_RELEASE_MS: 30000
+            /** Release hard lock; gallery stays fullscreen until scroll-down exit */
+            SCROLL_LOCK_AUTO_RELEASE_MS: 30000,
+
+            SCROLL_BRIDGE_DOWN_EXIT: 420,
+
+            SCROLL_BRIDGE_UP_ENTER: 420,
+
+            SCROLL_BRIDGE_UP_HERO: 720,
+
+            SCROLL_BRIDGE_FOLLOW_MS: 1200,
+
+            VIEWPORT_TRANSITION_MS: 700
 
         }
 

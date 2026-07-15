@@ -112,6 +112,7 @@ Role    : Hero → Gallery intro overlay + video
             if (document.body) {
                 document.body.classList.remove("kadim-gallery-ready");
                 document.body.classList.add("kadim-gallery-transition");
+                document.body.classList.remove("kadim-hero-finalizing");
             }
 
             if (!overlay) {
@@ -346,7 +347,11 @@ Role    : Hero → Gallery intro overlay + video
 
                     introPromise.then(function () {
 
-                        if (overlay && !window.KadimGalleryController._iframeReady) {
+                        if (
+                            overlay &&
+                            window.KadimGalleryController &&
+                            !window.KadimGalleryController._iframeReady
+                        ) {
                             overlay.classList.add("is-loading");
                             console.log("[KADIM][STATUS] Intro done — waiting for gallery preload");
                         }
@@ -362,26 +367,31 @@ Role    : Hero → Gallery intro overlay + video
                                 overlay.classList.remove("is-loading");
                             }
 
-                            return self.hideOverlay().then(function () {
+                            self.state = "ENDED";
 
-                                self.state = "ENDED";
+                            const endedPayload = {
+                                source: "transition",
+                                reason: introResult && introResult.reason,
+                                hero: payload || null,
+                                ambientAudio: config.ambientAudio || null,
+                                frameUrl: config.frameUrl || null,
+                                iframePreloaded: true
+                            };
 
-                                const endedPayload = {
-                                    source: "transition",
-                                    reason: introResult && introResult.reason,
-                                    hero: payload || null,
-                                    ambientAudio: config.ambientAudio || null,
-                                    frameUrl: config.frameUrl || null,
-                                    iframePreloaded: true
-                                };
+                            console.log("[KADIM][STATUS] Transition ended - gallery reveal under overlay");
 
-                                console.log("[KADIM][STATUS] Transition ended — gallery reveal");
+                            self.emitEnded(endedPayload);
 
-                                self.emitEnded(endedPayload);
-
+                            return new Promise(function (resolve) {
+                                requestAnimationFrame(function () {
+                                    requestAnimationFrame(resolve);
+                                });
+                            }).then(function () {
+                                return self.hideOverlay();
+                            }).then(function () {
                                 return endedPayload;
-
                             });
+
 
                         });
 

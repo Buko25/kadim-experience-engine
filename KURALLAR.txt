@@ -1,110 +1,23 @@
-KADIM EXPERIENCE ENGINE DEVELOPMENT RULES v1.0
-1. Architecture Freeze ✅
+KADIM EXPERIENCE ENGINE DEVELOPMENT RULES v1.1
 
-Mimari donduruldu.
+Son guncelleme: 2026-07-13
+
+Bu dosya projenin aktif calisma disiplinidir. Yeni oturumlarda once
+docs/05_PROJECT_STATUS.md, docs/04_DECISION_LOG.md ve bu dosya okunur.
+
+1. Architecture Freeze
+
+Mimari dondurulmustur.
 
 Bundan sonra:
 
-Yeni core katmanı eklenmeyecek.
-Yeni klasör eklenmeyecek.
-Mevcut modüllerin sorumluluğu değiştirilmeyecek.
+- Yeni core katmani eklenmez.
+- Yeni klasor eklenmez.
+- Mevcut modul sorumluluklari rastgele degistirilmez.
+- Gercek ES import/export mimarisi, build sistemi veya yeni loader katmani ancak
+  acik bir Architecture Revision onayi ile eklenir.
 
-Mimari değişikliği ancak senin onayınla ve yeni bir mimari revizyon kararıyla yapılabilir.
-
-2. Phase Discipline ✅
-
-Her faz tamamlanmadan diğerine geçilmeyecek.
-
-Örneğin:
-
-Hero Migration
-
-☐ Canvas
-☐ Timeline
-☐ Renderer
-☐ Resize
-☐ Mouse
-
-Bunlar bitmeden Gallery başlamayacak.
-
-3. Living Documentation ✅
-
-PROJECT_STATUS.md
-
-Artık projenin resmi durum belgesi.
-
-Her oturumda ilk kontrol edilen dosya bu olacak.
-
-4. Single Responsibility Principle ✅
-
-Her dosyanın tek görevi olacak.
-
-Örneğin:
-
-kadim.hero.controller.js → yaşam döngüsü
-kadim.preloader.js → yükleme
-kadim.canvas.js → çizim
-kadim.timeline.js → animasyon
-
-Hiçbiri diğerinin işini yapmayacak.
-
-5. Event Driven Architecture ✅
-
-Modüller birbirini çağırmayacak.
-
-İletişim yalnızca:
-
-KadimEvents
-
-üzerinden olacak.
-
-6. Core Isolation ✅
-
-Core katmanı hiçbir modülü tanımayacak.
-
-Core sadece:
-
-Events
-Constants
-Bootstrap
-
-ile ilgilenecek.
-
-7. WordPress Independence ✅
-
-Motor WordPress'e bağlı olmayacak.
-
-WordPress sadece yükleyen platform olacak.
-
-8. Incremental Migration ✅
-
-Eski script.js tek seferde taşınmayacak.
-
-Fonksiyon fonksiyon taşınacak.
-
-Her taşınan bölüm çalışır durumda olacak.
-
-9. Test Before Integration ✅
-
-Her modül önce laboratuvarda doğrulanacak.
-
-Sonra WordPress'e bağlanacak.
-
-10. No Hidden Refactor ✅
-
-Bu bence en önemlisi.
-
-Artık ben konuşma sırasında:
-
-"Bir klasör daha ekleyelim."
-
-"Şunu da değiştirelim."
-
-"Aslında bunu başka yere taşıyalım."
-
-gibi mimari değişiklikler önermeyeceğim.
-
-Eğer gerçekten zorunlu bir değişiklik gerekirse bunu açıkça şöyle ifade edeceğim:
+Zorunlu mimari degisiklik gerekiyorsa cevap su baslikla baslar:
 
 ARCHITECTURE REVISION REQUEST
 
@@ -114,46 +27,184 @@ Sebep:
 Etkisi:
 ...
 
-Onaylıyor musun?
+Onayliyor musun?
 
-Sen onay vermeden mimari değişmeyecek.
+Onay verilmeden mimari degismez.
 
-Ben de kendime bir kural ekliyorum
+2. Current Source of Truth
 
-Senin en başta söylediğin bir isteğin vardı ve bence çok haklıydın:
+Eski durum dosyasi adi PROJECT_STATUS.md idi. Yeni bilgi tabaninda aktif durum
+dosyasi:
 
-"İş bittikten sonra şunu da yapardım, bunu da yapardım deme."
+- docs/05_PROJECT_STATUS.md
 
-Bunu bu projeye özel bir geliştirme kuralı haline getiriyorum.
+Aktif karar kaydi:
 
-Rule 11 — No Post-Completion Advice
+- docs/04_DECISION_LOG.md
 
-Bir faz tamamlandıktan sonra o faz için yeni fikir üretmeyeceğim.
+Aktif saglik raporu:
 
-Örneğin Hero Migration bittiyse:
+- docs/ENGINE_HEALTH_REPORT.md
 
-❌ "Aslında Hero'yu şöyle de yapabilirdik."
+Yeni oturumda once bu uc dosya kontrol edilir.
 
-❌ "Bir katman daha eklesek daha iyi olur."
+3. Reference Files Policy
 
-Yerine:
+Proje kokune eklenen eski referans dosyalari:
 
-✔ Faz tamamlandı.
+- eski_proje.html
+- eski_proje_referans.js
+- css/eski.css
 
-✔ PROJECT_STATUS.md güncellendi.
+Bu dosyalar aktif motor dosyalari degildir. Bunlar yalnizca davranis, tasarim,
+sahne zamanlamasi ve gorsel atmosfer referansi olarak kullanilir.
 
-✔ Bir sonraki açık maddeye geçiyoruz.
+Referanstan tasinacak her davranis mevcut mimariye cevrilerek tasinir:
 
-Bundan sonra nasıl ilerleyeceğiz?
+- HTML sahneleri -> kadim.hero.js storyConfig.scenes veya mevcut DOM shell
+- GSAP timeline mantigi -> Hero updateTimeline / state machine / event zinciri
+- ScrollTrigger handoff -> kadim:hero:finished -> Transition -> Gallery
+- Eski CSS tasarimi -> mevcut css/kadim.hero.scenes.css veya
+  css/kadim.gallery.transition.css
 
-Her yeni oturumun başında sıralama şu olacak:
+Referans dosyalari uzerinden dogrudan production calistirma yapilmaz.
 
-PROJECT_STATUS.md kontrol edilecek.
-Açık kalan ilk görev belirlenecek.
-Sadece o görev üzerinde çalışılacak.
-Görev bitince dosya güncellenecek.
-Bir sonraki göreve geçilecek.
+4. Phase Discipline
 
-Bu disiplin sayesinde aylar sonra bile projeyi kaldığımız yerden sürdürebileceğiz ve "acaba bir şeyi atladık mı?" sorusu yerine, PROJECT_STATUS.md dosyasına bakarak tam olarak nerede olduğumuzu göreceğiz.
+Fazlar bitmeden sonraki faza gecilmez.
 
-Bence bu, şu ana kadar aldığımız en önemli proje yönetimi kararı oldu.
+Tamamlanan ana fazlar:
+
+- Hero Stabilization Sprint
+- Hero Scene Manager / state machine
+- Hero Interaction / Finished contract
+- Gallery Engine skeleton
+- Transition -> Gallery bridge
+- Gallery scroll lock / bidirectional scroll bridge
+
+Su anki oncelik, yeni ozellik eklemekten once production stabilizasyonudur.
+Ilk acik teknik riskler:
+
+- EventBus unsubscribe / cleanup regresyonunu lab testleriyle koruma
+- docs/ENGINE_HEALTH_REPORT.md icindeki pending lab QA testleri
+- Gallery / Transition destroy-restart regresyonu
+
+5. Single Responsibility Principle
+
+Dosya sorumluluklari:
+
+- js/core/kadim.constants.js -> sabitler
+- js/events/kadim.events.js -> event bus
+- js/core/kadim.core.js -> modul registry ve engine state
+- js/core/kadim.bootstrap.js -> engine start
+- js/controllers/*.js -> lifecycle / DOM controller islemleri
+- js/modules/*.js -> modul state machine ve event entegrasyonu
+- js/utils/SesYonetici.js -> audio gate ve gesture start
+- kadim-engine-loader.php -> WordPress enqueue siniri
+
+Her dosya kendi sorumlulugunu asmamalidir.
+
+6. Event Driven Architecture
+
+Moduller arasi iletisim KadimEvents uzerinden olur.
+
+Aktif ana zincir:
+
+kadim:hero:finished
+-> kadim:transition:start
+-> kadim:transition:ended
+-> kadim:gallery:loading
+-> kadim:gallery:ready
+-> kadim:gallery:entered
+
+Gallery artik dogrudan hero:finished ile baslamaz. Gallery iframe yalnizca
+transition:ended sonrasinda yuklenir veya reveal edilir.
+
+7. EventBus Cleanup Rule
+
+WordPress/AJAX/SPA gecislerinde olu listener birakmak yasaktir.
+
+KadimEvents.on() ile baglanan her listener icin sokulebilir bir mekanizma
+olmalidir. EventBus artik unsubscribe fonksiyonu dondurur ve wrapper-aware
+off() destekler. Yeni kodlar bu mekanizmayi kullanmak zorundadir.
+
+Yeni event listener eklenirken:
+
+- Handler referansi saklanir.
+- destroy() icinde kesin olarak kaldirilir.
+- setTimeout / requestAnimationFrame id'leri saklanir ve destroy() icinde iptal edilir.
+
+8. Core Isolation
+
+Core katmani belirli modul ismi bilmemelidir.
+
+Core sadece:
+
+- Constants
+- Events
+- Module registry
+- Bootstrap state
+
+ile ilgilenir.
+
+Core icinden KadimHero, KadimGallery veya KadimTransition gibi spesifik global
+modul isimlerine dogrudan baglanilmaz.
+
+9. WordPress Independence
+
+Motor WordPress'e bagimli degildir. WordPress sadece yukleyen platformdur.
+
+WordPress siniri:
+
+- kadim-engine-loader.php
+
+Loader sadece mevcut assetleri enqueue eder. Var olmayan dosya enqueue edilmez.
+Canli ortam icin 404 ureten referanslar production-ready kabul edilmez.
+
+10. Test Before Integration
+
+Her modul tesliminde minimum kontroller:
+
+- JavaScript syntax kontrolu
+- Baslatma
+- Destroy
+- Restart
+- Resize / orientation
+- State machine
+- Bellek sizintisi / listener cleanup
+- Console zero error
+- Lab test: test/engine-test.html
+
+docs/ENGINE_HEALTH_REPORT.md icindeki PENDING testler kapatilmadan WordPress
+sign-off verilmez.
+
+11. No Hidden Refactor
+
+Gizli refactor yapilmaz.
+
+Kullanici sadece analiz istediyse kod degistirilmez.
+Kullanici uygulama istediyse degisiklikler dar kapsamli tutulur.
+Ilgisiz dosyalar temizlenmez, tasinmaz, silinmez.
+
+12. No Post-Completion Advice
+
+Bir faz tamamlandiktan sonra o faz icin sonradan yeni fikir uretmek yerine:
+
+- Faz tamamlandi.
+- Durum dosyasi guncellendi.
+- Siradaki acik maddeye geciyoruz.
+
+seklinde ilerlenir.
+
+13. Current Practical Priority
+
+Bugunku proje durumuna gore canliya yaklasmadan once sira:
+
+1. EventBus cleanup regresyonunu lab'de dogrulama.
+2. Hero Tests 10-12 lab QA kapatma.
+3. Gallery / Transition destroy-restart regresyonu.
+4. WordPress loader asset referanslarini staging'de dogrulama.
+5. WordPress tema entegrasyonu.
+
+Bu sira, yeni ozellik eklemekten once production guvenligini korumak icin
+onceliklidir.

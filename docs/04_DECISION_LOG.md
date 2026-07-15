@@ -1,5 +1,17 @@
 # DECISION LOG
 
+## 2026-07-14
+
+015: Final Handoff Protocol - Hero does not emit `kadim:hero:finished` immediately at `progress >= 1`; it first confirms the last frame is loaded, drawn, and held for one RAF. During this gate the body receives `kadim-hero-finalizing` so Astra/WordPress header motion cannot move the Hero viewport.
+
+016: Overlay-First Gallery Reveal - Transition now emits `kadim:transition:ended` while the black overlay is still visible. Gallery prepares fullscreen and scroll lock underneath, then the overlay fades out. This prevents the live-site black gap / upward page jump before PlayCanvas appears.
+
+017: First Entry vs Re-entry - Gallery tracks whether the iframe has booted once. The first pass may use black/video/preload transition; later returns from Hero reverse use direct fullscreen Gallery re-entry without replaying the black transition.
+
+## 2026-07-13
+
+014: Production Stabilization Pass — Legacy reference files (`eski_proje.html`, `eski_proje_referans.js`, `css/eski.css`) are reference-only and must not become production runtime. EventBus unsubscribe lifecycle was stabilized; Transition/Gallery/Core/Audio now keep destroy-safe subscription handles. Core no longer references specific module globals directly. Missing `css/kadim.engine.css` was created from the old visual foundation. Current completion route is EventBus QA -> Hero Tests 10-12 -> Gallery/Transition regression -> WordPress staging.
+
 ## Türkçe
 001: Architecture Freeze.
 002: GitHub + VS Code geliştirme.

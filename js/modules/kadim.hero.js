@@ -114,7 +114,11 @@ Status  : Development
 		_sceneNodes: [],
 		_envTweens: [],
 		_scenePointerHandler: null,
+		_reverseScrubActive: false,
+		_reverseWheelHandler: null,
 		_menuOffsetHandler: null,
+		_finishing: false,
+		_finalFrameGateRaf: null,
 
 		frameSlots: [],
 		loadQueue: [],
@@ -213,7 +217,7 @@ Status  : Development
 			READY: ["PLAYING", "PAUSED", "FINISHED", "DESTROYED"],
 			PLAYING: ["PAUSED", "FINISHED", "DESTROYED"],
 			PAUSED: ["PLAYING", "FINISHED", "DESTROYED"],
-			FINISHED: ["DESTROYED"],
+			FINISHED: ["DESTROYED", "PLAYING"],
 			DESTROYED: ["BOOT"]
 		},
 
@@ -320,6 +324,33 @@ Status  : Development
 
 		},
 
+		setHeroViewportState(active, finalizing) {
+
+			if (!document.body) return;
+
+			if (active) {
+				document.body.classList.add("kadim-hero-active");
+			} else {
+				document.body.classList.remove("kadim-hero-active");
+			}
+
+			if (finalizing) {
+				document.body.classList.add("kadim-hero-finalizing");
+			} else {
+				document.body.classList.remove("kadim-hero-finalizing");
+			}
+
+		},
+
+		clearFinalFrameGate() {
+
+			if (this._finalFrameGateRaf !== null) {
+				cancelAnimationFrame(this._finalFrameGateRaf);
+				this._finalFrameGateRaf = null;
+			}
+
+		},
+
 		setState(nextState, options) {
 
 			const force = options && options.force === true;
@@ -395,6 +426,9 @@ Status  : Development
 			this._resizeTimer = null;
 			this._pointerHandler = null;
 			this._pointerLeaveHandler = null;
+			this._finishing = false;
+			this.clearFinalFrameGate();
+			this.setHeroViewportState(false, false);
 			this.stopSpatialLoop();
 			this.resetSpatialState(true);
 			this.gsapTimeline = null;
@@ -427,6 +461,7 @@ Status  : Development
             console.log("[KADIM][HERO] Canvas Ready");
             if (!this.initializeCanvas()) return;
 			this._destroyed = false;
+			this.setHeroViewportState(true, false);
 			this.setState(this.sceneStates.LOADING);
 			this.initializeStory();
 			this.bindEvents();
@@ -1740,11 +1775,148 @@ Status  : Development
 			this.syncScenesToProgress(progress);
 			this.syncCurtainToProgress(progress);
 
-			if (progress >= 1) {
+			if (progress >= 1 && !this._reverseScrubActive) {
 				this.finish();
 			}
 
         },
+
+		isReverseScrubActive() {
+
+			return !!this._reverseScrubActive;
+
+		},
+
+		scrubToProgress(progress) {
+
+			if (this._destroyed || !this.initialized) return;
+
+			progress = Math.max(0, Math.min(1, progress));
+
+			this.timeline.progress = progress;
+
+			const frame = this.progressToFrameIndex(progress);
+
+			if (frame !== this.timeline.targetFrame) {
+				this.timeline.targetFrame = frame;
+				this.reconcileWindow(frame, "scrub");
+				this.requestRender(frame);
+			}
+
+			this.syncScenesToProgress(progress);
+			this.syncCurtainToProgress(progress);
+
+		},
+
+		beginReverseScrub() {
+
+			if (this._destroyed || !this.initialized) return false;
+
+			console.log("[KADIM][STATUS] Hero reverse scrub started");
+
+			this._reverseScrubActive = true;
+			this._finishing = false;
+			this.clearFinalFrameGate();
+			this.setHeroViewportState(true, false);
+
+			this.disableSpatialInteraction(false);
+			this.bindEvents();
+			this.syncSpatialLifecycle();
+			this.mountHeroShell();
+
+			const lastFrame = this.storyConfig.frameCount - 1;
+
+			this.timeline.progress = 1;
+			this.timeline.targetFrame = lastFrame;
+			this.reconcileWindow(lastFrame, "reverse-start");
+			this.renderFrame(lastFrame, true);
+			this.syncScenesToProgress(1);
+			this.syncCurtainToProgress(1);
+
+			this.setState(this.sceneStates.PLAYING, { force: true });
+
+			if (
+				window.KadimHeroController &&
+				typeof window.KadimHeroController.resumeFromReverse === "function"
+			) {
+				window.KadimHeroController.resumeFromReverse();
+			}
+
+			if (!this._reverseWheelHandler) {
+				this._reverseWheelHandler = this.handleReverseWheel.bind(this);
+			}
+
+			window.addEventListener("wheel", this._reverseWheelHandler, { passive: false });
+
+			if (window.KadimEvents && window.KadimConstants) {
+				window.KadimEvents.emit(
+					window.KadimConstants.Events.HERO_REVERSE_START,
+					{
+						progress: 1,
+						frame: lastFrame
+					}
+				);
+			}
+
+			return true;
+
+		},
+
+		handleReverseWheel(event) {
+
+			if (!this._reverseScrubActive || this._destroyed) return;
+
+			const sensitivity = Math.max(320, window.innerHeight * 0.55);
+			const delta = -event.deltaY / sensitivity;
+			const nextProgress = Math.max(
+				0,
+				Math.min(1, this.timeline.progress + delta)
+			);
+
+			if (event.cancelable) {
+				event.preventDefault();
+			}
+
+			this.scrubToProgress(nextProgress);
+
+			if (nextProgress <= 0.001) {
+				this.endReverseScrub();
+			}
+
+		},
+
+		endReverseScrub() {
+
+			if (!this._reverseScrubActive) return;
+
+			this._reverseScrubActive = false;
+
+			if (this._reverseWheelHandler) {
+				window.removeEventListener("wheel", this._reverseWheelHandler);
+			}
+
+			this.scrubToProgress(0);
+
+			console.log("[KADIM][STATUS] Hero reverse scrub ended — frame 0");
+
+			if (window.KadimEvents && window.KadimConstants) {
+				window.KadimEvents.emit(
+					window.KadimConstants.Events.HERO_REVERSE_END,
+					{
+						progress: 0,
+						frame: 0
+					}
+				);
+			}
+
+			if (
+				window.KadimGalleryController &&
+				typeof window.KadimGalleryController.onHeroReverseEnded === "function"
+			) {
+				window.KadimGalleryController.onHeroReverseEnded();
+			}
+
+		},
 
 		pause() {
 
@@ -1972,6 +2144,60 @@ Status  : Development
 
 		},
 
+		completeFinishAfterFinalFrame(lastFrame) {
+
+			if (this._destroyed || !this.initialized || !this._finishing) return;
+
+			this.timeline.progress = 1;
+			this.timeline.targetFrame = lastFrame;
+			this.syncScenesToProgress(1);
+			this.syncCurtainToProgress(1);
+
+			const rendered = this.renderFrame(lastFrame, true);
+
+			if (!rendered) {
+				this.ensureFrameLoad(lastFrame, "finish-gate");
+				this.clearFinalFrameGate();
+				this._finalFrameGateRaf = requestAnimationFrame(() => {
+					this._finalFrameGateRaf = null;
+					this.completeFinishAfterFinalFrame(lastFrame);
+				});
+				return;
+			}
+
+			this.clearFinalFrameGate();
+			this._finalFrameGateRaf = requestAnimationFrame(() => {
+
+				this._finalFrameGateRaf = null;
+
+				if (this._destroyed || !this.initialized || !this._finishing) return;
+
+				console.log("[KADIM][HERO] Module Finish");
+
+				this.destroyEnvironmentAnimations();
+				this.cancelRenderLifecycle();
+				this.stopSpatialLoop();
+
+				const transitioned = this.setState(this.sceneStates.FINISHED);
+
+				this._finishing = false;
+
+				if (!transitioned) {
+					this.setHeroViewportState(true, false);
+					return;
+				}
+
+				if (
+					window.KadimHeroController &&
+					typeof window.KadimHeroController.finish === "function"
+				) {
+					window.KadimHeroController.finish();
+				}
+
+			});
+
+		},
+
 
         start() {
 
@@ -1999,6 +2225,7 @@ Status  : Development
 
 			if (this._destroyed || !this.initialized) return;
 			if (this.state === this.sceneStates.FINISHED) return;
+			if (this._finishing) return;
 
 			if (!this.canTransitionTo(this.sceneStates.FINISHED)) {
 				console.warn(
@@ -2010,28 +2237,12 @@ Status  : Development
 
 			const lastFrame = this.storyConfig.frameCount - 1;
 
+			this._finishing = true;
+			this.setHeroViewportState(true, true);
 			this.timeline.progress = 1;
 			this.timeline.targetFrame = lastFrame;
 			this.reconcileWindow(lastFrame, "finish");
-			this.renderFrame(lastFrame, true);
-
-            console.log("[KADIM][HERO] Module Finish");
-
-			// Freeze cinematic runtime before handoff
-			this.destroyEnvironmentAnimations();
-			this.cancelRenderLifecycle();
-			this.stopSpatialLoop();
-
-			const transitioned = this.setState(this.sceneStates.FINISHED);
-
-			if (!transitioned) return;
-
-			if (
-				window.KadimHeroController &&
-				typeof window.KadimHeroController.finish === "function"
-			) {
-				window.KadimHeroController.finish();
-			}
+			this.completeFinishAfterFinalFrame(lastFrame);
 
         },
 
@@ -2047,6 +2258,16 @@ Status  : Development
 			this.abortPreloadLifecycle();
 			this.resetSpatialState(true);
 			this.destroySceneRuntime();
+			this._finishing = false;
+			this.clearFinalFrameGate();
+			this.setHeroViewportState(false, false);
+
+			if (this._reverseWheelHandler) {
+				window.removeEventListener("wheel", this._reverseWheelHandler);
+				this._reverseWheelHandler = null;
+			}
+
+			this._reverseScrubActive = false;
 
             this.frameSlots = [];
 

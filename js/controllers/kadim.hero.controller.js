@@ -62,6 +62,16 @@ Status  : Development
 
         },
 
+        resumeFromReverse() {
+
+            this.finished = false;
+            this.started = true;
+            this.state = window.KadimConstants.HeroStates.RUNNING;
+
+            console.log("[KADIM][HERO] Resumed from reverse scrub");
+
+        },
+
         destroy() {
 
             this.state = window.KadimConstants.HeroStates.DESTROYED;

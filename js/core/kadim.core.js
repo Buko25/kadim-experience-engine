@@ -33,6 +33,8 @@ Status  : Development
 
 		_galleryReadyBound: false,
 
+		_galleryReadyUnsubscribe: null,
+
         register(name, module) {
 
             if (modules.has(name)) {
@@ -136,12 +138,6 @@ Status  : Development
 
 			this.setState(window.KadimConstants.States.PAUSED);
 
-			const hero = window.KadimHero;
-
-			if (hero && typeof hero.pause === "function") {
-				hero.pause();
-			}
-
 			console.log("[KADIM][STATUS] Engine paused (gallery ready)");
 
 			return this.state;
@@ -151,16 +147,6 @@ Status  : Development
 		resume() {
 
 			this.setState(window.KadimConstants.States.RUNNING);
-
-			const hero = window.KadimHero;
-
-			if (
-				hero &&
-				typeof hero.setState === "function" &&
-				hero.state === hero.sceneStates.PAUSED
-			) {
-				hero.setState(hero.sceneStates.PLAYING);
-			}
 
 			console.log("[KADIM][STATUS] Engine resumed");
 
@@ -176,7 +162,7 @@ Status  : Development
 
 			const self = this;
 
-			window.KadimEvents.on(
+			this._galleryReadyUnsubscribe = window.KadimEvents.on(
 				window.KadimConstants.Events.GALLERY_READY,
 				function () {
 					self.pause();
@@ -188,6 +174,13 @@ Status  : Development
 		},
 
         destroy() {
+
+			if (this._galleryReadyUnsubscribe) {
+				this._galleryReadyUnsubscribe();
+				this._galleryReadyUnsubscribe = null;
+			}
+
+			this._galleryReadyBound = false;
 
 			modules.forEach(function (module) {
 

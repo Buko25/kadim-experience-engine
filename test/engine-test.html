@@ -195,6 +195,14 @@ body {
 
 <div id="kadim-gallery-mount" data-kadim-test="gallery-shell"></div>
 
+<section id="wp-content-stub" aria-label="WordPress içerik alanı (lab)">
+    <h2>WordPress İçerik Bölümü</h2>
+    <p>
+        Galeri tam ekrandan çıktıktan sonra bu alana scroll ile devam edebilirsiniz.
+        Yukarı scroll ile galeriye tekrar girersiniz; ısrarlı yukarı scroll Hero'yu tersten oynatır.
+    </p>
+</section>
+
 <div id="scrub-panel">
     <label for="scrub-range">Drag scrub (lab)</label>
     <input id="scrub-range" type="range" min="0" max="1000" value="0" step="1">
@@ -306,6 +314,7 @@ body {
 
     function onScroll() {
         if (dragState.active || scrubLock) return;
+        if (hero.isReverseScrubActive && hero.isReverseScrubActive()) return;
         if (hero.getState && hero.getState() === "FINISHED") return;
         applyProgress(progressFromScroll(), false);
     }
@@ -338,6 +347,22 @@ body {
 
     events.on("kadim:transition:ended", function (payload) {
         console.log("[KADIM][STATUS] Transition ENDED", payload);
+    });
+
+    events.on("kadim:gallery:left", function (payload) {
+        console.log("[KADIM][STATUS] Gallery LEFT (inline)", payload);
+    });
+
+    events.on("kadim:gallery:reentered", function (payload) {
+        console.log("[KADIM][STATUS] Gallery REENTERED fullscreen", payload);
+    });
+
+    events.on("kadim:hero:reverse:start", function (payload) {
+        console.log("[KADIM][STATUS] Hero REVERSE start", payload);
+    });
+
+    events.on("kadim:hero:reverse:end", function (payload) {
+        console.log("[KADIM][STATUS] Hero REVERSE end", payload);
     });
 
     events.on("kadim:gallery:loading", function (payload) {

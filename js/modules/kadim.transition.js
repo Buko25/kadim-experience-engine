@@ -41,6 +41,8 @@ Emits   : kadim:transition:start, kadim:transition:ended
 
         _onHeroFinished: null,
 
+        _heroFinishedUnsubscribe: null,
+
         state: "IDLE",
 
         getState() {
@@ -51,7 +53,9 @@ Emits   : kadim:transition:start, kadim:transition:ended
 
         initialize() {
 
-            if (this._destroyed) return false;
+            if (this._destroyed) {
+                this._destroyed = false;
+            }
 
             if (this.initialized) {
                 this.bindHeroFinishedListener();
@@ -85,7 +89,7 @@ Emits   : kadim:transition:start, kadim:transition:ended
 
             this._onHeroFinished = this.handleHeroFinished.bind(this);
 
-            window.KadimEvents.on(
+            this._heroFinishedUnsubscribe = window.KadimEvents.on(
                 window.KadimConstants.Events.HERO_FINISHED,
                 this._onHeroFinished
             );
@@ -145,10 +149,16 @@ Emits   : kadim:transition:start, kadim:transition:ended
 
         destroy() {
 
+            if (this._heroFinishedUnsubscribe) {
+                this._heroFinishedUnsubscribe();
+                this._heroFinishedUnsubscribe = null;
+            }
+
             this._destroyed = true;
             this.initialized = false;
             this.started = false;
             this._heroBound = false;
+            this._onHeroFinished = null;
             this.state = "DESTROYED";
 
             if (

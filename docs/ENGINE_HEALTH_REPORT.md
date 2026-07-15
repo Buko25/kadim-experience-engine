@@ -1,8 +1,8 @@
 # KADIM ENGINE HEALTH REPORT
 
-Date: 2026-07-10
+Date: 2026-07-14
 
-Status: Hero Module 100% complete + Asset Loading & Test Bed Integration complete
+Status: Hero final handoff stabilized; live WordPress/Astra retest required
 
 ---
 
@@ -52,7 +52,23 @@ Status: Hero Module 100% complete + Asset Loading & Test Bed Integration complet
 
 ## Known Bugs
 
-No active Hero module bugs are known after the Interaction / Finished implementation pass.
+No active code-level Hero module bugs are known after the final handoff pass.
+
+Resolved stabilization issues:
+
+- `css/kadim.engine.css` was missing while WordPress loader enqueued it. The foundation stylesheet now exists.
+- `KadimEvents.on()` did not provide a reliable unsubscribe path. EventBus now returns unsubscribe functions and supports wrapper-aware `off()`.
+- Transition, Gallery, Core and Audio subscriptions now store unsubscribe handles for destroy-safe cleanup.
+- Live handoff risk addressed: Hero now waits for confirmed final-frame draw before `kadim:hero:finished`.
+- Live handoff risk addressed: Gallery prepares fullscreen underneath the still-visible black overlay before the overlay fades out.
+- Live handoff risk addressed: Astra/WordPress header movement is isolated during Hero finalization and Gallery transition.
+
+Remaining validation items:
+
+- Lab QA Tests 10-12 are still pending.
+- Gallery / Transition destroy-restart regression still needs a dedicated pass.
+- Hostinger staging should verify iframe, video and audio paths with the real theme URL structure.
+- Live retest should verify the first transition and the second no-black re-entry path.
 
 ---
 
@@ -75,6 +91,7 @@ No active Hero module bugs are known after the Interaction / Finished implementa
 - Canvas DPR is capped at 2.
 - Spatial mouse is disabled on mobile, reduced on tablet, full on desktop.
 - FINISHED cancels render + spatial RAF to free GPU/CPU before Transition/Gallery work.
+- FINISHED is now gated by final-frame readiness plus one RAF confirmation, trading a tiny delay for a stable visual handoff.
 
 ---
 

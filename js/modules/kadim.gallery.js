@@ -41,6 +41,7 @@ Emits   : kadim:gallery:loading / ready / entered / left
         _destroyed: false,
         _transitionEndedBound: false,
         _onTransitionEnded: null,
+        _transitionEndedUnsubscribe: null,
         _transitionPayload: null,
 
         state: "IDLE",
@@ -86,8 +87,7 @@ Emits   : kadim:gallery:loading / ready / entered / left
         initialize() {
 
             if (this._destroyed) {
-                console.warn("[KADIM][GALLERY] Cannot initialize after destroy.");
-                return false;
+                this._destroyed = false;
             }
 
             if (this.initialized) {
@@ -199,7 +199,7 @@ Emits   : kadim:gallery:loading / ready / entered / left
                 window.KadimConstants.Events.TRANSITION_ENDED ||
                 "kadim:transition:ended";
 
-            window.KadimEvents.on(eventName, this._onTransitionEnded);
+            this._transitionEndedUnsubscribe = window.KadimEvents.on(eventName, this._onTransitionEnded);
 
             this._transitionEndedBound = true;
 
@@ -225,10 +225,16 @@ Emits   : kadim:gallery:loading / ready / entered / left
 
             console.log("[KADIM][GALLERY] Module Destroy");
 
+            if (this._transitionEndedUnsubscribe) {
+                this._transitionEndedUnsubscribe();
+                this._transitionEndedUnsubscribe = null;
+            }
+
             this._destroyed = true;
             this.started = false;
             this.initialized = false;
             this._transitionEndedBound = false;
+            this._onTransitionEnded = null;
             this._transitionPayload = null;
             this.setState(this.sceneStates.DESTROYED);
 

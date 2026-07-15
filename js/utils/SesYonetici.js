@@ -33,6 +33,8 @@ Rules:
         audioSrc: null,
         _gestureBound: false,
         _gestureHandlers: null,
+        _galleryReadyUnsubscribe: null,
+        _domReadyHandler: null,
 
         init(options) {
 
@@ -54,9 +56,11 @@ Rules:
                 return;
             }
 
+            if (this._galleryReadyUnsubscribe) return;
+
             const self = this;
 
-            window.KadimEvents.on(
+            this._galleryReadyUnsubscribe = window.KadimEvents.on(
                 window.KadimConstants.Events.GALLERY_READY,
                 function (payload) {
 
@@ -200,6 +204,28 @@ Rules:
 
         },
 
+        destroy() {
+
+            this.stop();
+
+            if (this._galleryReadyUnsubscribe) {
+                this._galleryReadyUnsubscribe();
+                this._galleryReadyUnsubscribe = null;
+            }
+
+            if (this.audio) {
+                this.audio.src = "";
+                this.audio = null;
+            }
+
+            this.galleryReady = false;
+            this.audioStarted = false;
+            this.audioSrc = null;
+
+            console.log("[KADIM][AUDIO] Destroyed");
+
+        },
+
         getState() {
 
             return {
@@ -216,9 +242,12 @@ Rules:
     window.KadimSesYonetici = SesYonetici;
 
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", function () {
+        SesYonetici._domReadyHandler = function () {
             SesYonetici.init();
-        });
+            document.removeEventListener("DOMContentLoaded", SesYonetici._domReadyHandler);
+            SesYonetici._domReadyHandler = null;
+        };
+        document.addEventListener("DOMContentLoaded", SesYonetici._domReadyHandler);
     } else {
         SesYonetici.init();
     }
