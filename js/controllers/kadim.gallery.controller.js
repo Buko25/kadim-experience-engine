@@ -41,11 +41,16 @@ Sequence:
     const RELEASE_WHEEL_THRESHOLD = 480;
 
     const DEFAULT_TIMING = {
-        SCROLL_BRIDGE_DOWN_EXIT: 420,
+        SCROLL_BRIDGE_DOWN_EXIT: 280,
         SCROLL_BRIDGE_UP_ENTER: 420,
         SCROLL_BRIDGE_UP_HERO: 720,
+        SCROLL_BRIDGE_UP_HERO_INLINE: 160,
+        REVERSE_SCRUB_MAX_STEP: 0.025,
         SCROLL_BRIDGE_FOLLOW_MS: 1200,
-        VIEWPORT_TRANSITION_MS: 700
+        VIEWPORT_TRANSITION_MS: 700,
+        GALLERY_MANDATORY_LOCK_MS: 3000,
+        SCROLL_LOCK_AUTO_RELEASE_MS: 3000,
+        PLAYCANVAS_SETTLE_MS: 5000
     };
 
     const SHELL_ELEMENTS = {
@@ -73,6 +78,14 @@ Sequence:
         _iframeReady: false,
 
         _hasBootedOnce: false,
+
+        _preloadPromise: null,
+
+        _mandatoryLockUntil: 0,
+
+        _firstEntryLockActive: false,
+
+        _softExitArmed: false,
 
         _scrollLocked: false,
 
@@ -103,6 +116,22 @@ Sequence:
         _followHandler: null,
 
         _viewportTimer: null,
+
+        _exitRail: null,
+
+        _exitRailWheelHandler: null,
+
+        _exitKeyHandler: null,
+
+        _inlineClickBound: false,
+
+        _inlineClickHandler: null,
+
+        _viewportTransitioning: false,
+
+        _slotSpacer: null,
+
+        _firstPassDisposed: false,
 
         shellElements: SHELL_ELEMENTS,
 
@@ -244,13 +273,22 @@ Sequence:
                     settled = true;
                     cleanup();
 
-                    self._iframeReady = true;
-                    console.log("[KADIM][GALLERY] iframe load complete");
+                    console.log("[KADIM][GALLERY] iframe load complete — settling PlayCanvas");
 
-                    resolve({
-                        frame: frame,
-                        frameUrl: frameUrl
-                    });
+                    const settleMs = (
+                        window.KadimConstants &&
+                        window.KadimConstants.Timing &&
+                        window.KadimConstants.Timing.PLAYCANVAS_SETTLE_MS
+                    ) || 5000;
+
+                    window.setTimeout(function () {
+                        self._iframeReady = true;
+                        console.log("[KADIM][STATUS] PlayCanvas settle done", settleMs + "ms");
+                        resolve({
+                            frame: frame,
+                            frameUrl: frameUrl
+                        });
+                    }, settleMs);
 
                 }
 
@@ -293,9 +331,21 @@ Sequence:
         },
 
         /**
-         * Hidden preload during transition intro (wrapper stays hidden).
+         * Hidden preload at Hero near-end (wrapper stays hidden).
          */
         preloadFrame(config) {
+
+            if (this._iframeReady) {
+                return Promise.resolve({
+                    frame: this._frame || document.getElementById(FRAME_ID),
+                    frameUrl: config && config.frameUrl,
+                    preloaded: true
+                });
+            }
+
+            if (this._preloadPromise) {
+                return this._preloadPromise;
+            }
 
             const frame = document.getElementById(FRAME_ID);
 
@@ -306,13 +356,46 @@ Sequence:
             }
 
             this._frame = frame;
-            this._iframeReady = false;
 
             const frameUrl = config.frameUrl;
+            const self = this;
 
             console.log("[KADIM][STATUS] Gallery preload started (hidden)", frameUrl);
 
-            return this.waitForFrameLoad(frame, frameUrl);
+            this._preloadPromise = this.waitForFrameLoad(frame, frameUrl)
+                .then(function (result) {
+                    self._iframeReady = true;
+                    return result;
+                })
+                .catch(function (error) {
+                    self._preloadPromise = null;
+                    throw error;
+                });
+
+            return this._preloadPromise;
+
+        },
+
+        waitUntilIframeReady(config) {
+
+            if (this._iframeReady) {
+                return Promise.resolve({
+                    frame: this._frame,
+                    frameUrl: config && config.frameUrl,
+                    preloaded: true
+                });
+            }
+
+            if (this._preloadPromise) {
+                return this._preloadPromise;
+            }
+
+            const self = this;
+
+            return this.ensureConfig().then(function (cfg) {
+                const merged = Object.assign({}, cfg, config || {});
+                return self.preloadFrame(merged);
+            });
 
         },
 
@@ -355,7 +438,9 @@ Sequence:
             const wrapper = document.getElementById(WRAPPER_ID);
             const firstEntry = !this._hasBootedOnce;
 
-            this.enableScrollLock();
+            // Must be fullscreen BEFORE enableScrollLock → mountExitRail
+            // (rail/Esc were skipped when mode was still "none")
+            this.viewportMode = "fullscreen";
 
             if (document.body) {
                 document.body.classList.remove(
@@ -372,6 +457,9 @@ Sequence:
                     document.body.classList.remove("kadim-gallery-first-entry");
                 }
             }
+
+            this.ensureGallerySlotSpacer();
+            this.enableScrollLock();
 
             if (wrapper) {
                 wrapper.classList.add("is-visible");
@@ -396,6 +484,12 @@ Sequence:
 
                 GalleryController._hasBootedOnce = true;
                 GalleryController.viewportMode = "fullscreen";
+                GalleryController.ensureIframeInteractive();
+                // Do not restart mandatory lock — only ensure soft-exit if already armed
+                if (GalleryController._softExitArmed) {
+                    GalleryController.armSoftExit();
+                }
+                GalleryController.bindInlineClickToBrowse();
 
                 return result;
 
@@ -403,101 +497,130 @@ Sequence:
 
         },
 
-        enableScrollLock() {
+        isSoftExitArmed() {
 
-            if (this._scrollLocked) return;
+            return !!this._softExitArmed && !this._firstEntryLockActive;
 
-            this._scrollLocked = true;
-            this._releaseIntent = 0;
+        },
+
+        armSoftExit() {
+
+            this._softExitArmed = true;
+            this._firstEntryLockActive = false;
+            this._mandatoryLockUntil = 0;
+
+            this.mountExitRail();
+            this.bindExitHotkeys();
+
+            console.log("[KADIM][STATUS] Gallery soft-exit armed");
+
+        },
+
+        enableScrollLock(options) {
+
+            options = options || {};
 
             if (document.body) {
                 document.body.classList.add("kadim-gallery-scroll-lock");
             }
 
-            const delay = (
-                window.KadimConstants &&
-                window.KadimConstants.Timing &&
-                window.KadimConstants.Timing.SCROLL_LOCK_DELAY
-            ) || 300;
+            this._scrollLocked = true;
+            this._releaseIntent = 0;
+            this.enableScrollBridge();
+
+            const forceImmediate = !!options.immediateExit;
+            const mandatoryMs = forceImmediate ? 0 : this.getTiming("GALLERY_MANDATORY_LOCK_MS");
+
+            // Browse re-entry or zero lock → arm immediately
+            if (forceImmediate || mandatoryMs <= 0) {
+                this.clearAutoReleaseTimer();
+                this._firstEntryLockActive = false;
+                this._mandatoryLockUntil = 0;
+                this.armSoftExit();
+                return;
+            }
+
+            // First-entry lock already counting — do not reset
+            if (this._firstEntryLockActive && this._autoReleaseTimer !== null) {
+                console.log("[KADIM][STATUS] Gallery mandatory lock still active");
+                return;
+            }
+
+            // Already armed from a prior cycle in same fullscreen session
+            if (this._softExitArmed && !this._firstEntryLockActive) {
+                this.armSoftExit();
+                return;
+            }
+
+            this._softExitArmed = false;
+            this._firstEntryLockActive = true;
+            this._mandatoryLockUntil = Date.now() + mandatoryMs;
+
+            // Hide rail / Esc during lock
+            if (this._exitRail) {
+                this._exitRail.remove();
+                this._exitRail = null;
+                this._exitRailWheelHandler = null;
+            }
+            this.unbindExitHotkeys();
+
+            if (document.body) {
+                document.body.classList.remove("kadim-gallery-exit-armed");
+            }
 
             const self = this;
 
-            window.setTimeout(function () {
+            this.clearAutoReleaseTimer();
+            this._autoReleaseTimer = window.setTimeout(function () {
 
-                if (!self._scrollLocked) return;
+                self._autoReleaseTimer = null;
+                self._firstEntryLockActive = false;
+                self._mandatoryLockUntil = 0;
 
-                self._wheelHandler = function (event) {
-
-                    if (!self._scrollLocked) return;
-
-                    event.preventDefault();
-
-                    if (event.deltaY > 0) {
-                        self._releaseIntent += event.deltaY;
-                    } else {
-                        self._releaseIntent = Math.max(0, self._releaseIntent + event.deltaY);
-                    }
-
-                    if (self._releaseIntent >= RELEASE_WHEEL_THRESHOLD) {
-                        self.exitFullscreenSmooth("wheel-intent");
-                    }
-
-                };
-
-                self._touchHandler = function (event) {
-
-                    if (!self._scrollLocked) return;
-
-                    const wrapper = document.getElementById(WRAPPER_ID);
-
-                    if (wrapper && event.target && wrapper.contains(event.target)) {
-                        if (event.cancelable) {
-                            event.preventDefault();
-                        }
-                    }
-
-                };
-
-                self._keyHandler = function (event) {
-
-                    if (!self._scrollLocked) return;
-
-                    if (event.key === "Escape") {
-                        self.exitFullscreenSmooth("escape");
-                    }
-
-                };
-
-                window.addEventListener("wheel", self._wheelHandler, { passive: false });
-                window.addEventListener("touchmove", self._touchHandler, { passive: false });
-                window.addEventListener("keydown", self._keyHandler);
-
-                const autoReleaseMs = (
-                    window.KadimConstants &&
-                    window.KadimConstants.Timing &&
-                    window.KadimConstants.Timing.SCROLL_LOCK_AUTO_RELEASE_MS
-                ) || 30000;
-
-                if (self._autoReleaseTimer !== null) {
-                    window.clearTimeout(self._autoReleaseTimer);
+                if (self.viewportMode === "fullscreen") {
+                    self.armSoftExit();
                 }
 
-                self._autoReleaseTimer = window.setTimeout(function () {
+                console.log("[KADIM][STATUS] Gallery mandatory lock ended");
 
-                    if (!self._scrollLocked) return;
+            }, mandatoryMs);
 
-                    console.log(
-                        "[KADIM][STATUS] Gallery scroll lock auto-release — fullscreen kept"
-                    );
+            console.log("[KADIM][STATUS] Gallery mandatory lock", mandatoryMs + "ms");
 
-                    self.releaseScrollLockOnly("auto-timeout");
-                    self.enableScrollBridge();
+        },
 
-                }, autoReleaseMs);
+        ensureIframeInteractive() {
 
-                console.log("[KADIM][STATUS] Gallery scroll lock enabled");
+            const frame = document.getElementById(FRAME_ID);
 
-            }, delay);
+            if (!frame) return;
+
+            frame.style.pointerEvents = "auto";
+            frame.setAttribute(
+                "allow",
+                "autoplay; fullscreen; xr-spatial-tracking; clipboard-read; clipboard-write"
+            );
+
+            // Fullscreen: clicks must reach PlayCanvas (embedded audio unlock)
+            if (this.viewportMode === "fullscreen") {
+                frame.classList.remove("kadim-frame-scroll-passthrough");
+            }
+
+        },
+
+        setInlineScrollPassthrough(enabled) {
+
+            const frame = document.getElementById(FRAME_ID);
+
+            if (!frame) return;
+
+            if (enabled) {
+                frame.classList.add("kadim-frame-scroll-passthrough");
+                frame.style.pointerEvents = "none";
+            } else {
+                frame.classList.remove("kadim-frame-scroll-passthrough");
+                frame.style.pointerEvents = "auto";
+            }
 
         },
 
@@ -509,17 +632,107 @@ Sequence:
             }
 
             this.viewportMode = "fullscreen";
+            this.setInlineScrollPassthrough(false);
+            this.ensureIframeInteractive();
 
         },
 
         enterInlineViewport() {
 
             if (document.body) {
-                document.body.classList.remove("kadim-gallery-ready", "kadim-gallery-entering", "kadim-gallery-exiting");
+                document.body.classList.remove(
+                    "kadim-gallery-ready",
+                    "kadim-gallery-entering",
+                    "kadim-gallery-exiting",
+                    "kadim-gallery-scroll-lock"
+                );
                 document.body.classList.add("kadim-gallery-released");
             }
 
             this.viewportMode = "inline";
+            this._softExitArmed = false;
+            this._firstEntryLockActive = false;
+            this._mandatoryLockUntil = 0;
+            this.clearAutoReleaseTimer();
+            this.clearWrapperFlipStyles();
+            this.setInlineScrollPassthrough(true);
+            this.removeExitRail();
+            this.removeGallerySlotSpacer();
+            this.bindInlineClickToBrowse();
+
+        },
+
+        ensureGallerySlotSpacer() {
+
+            const mount = document.getElementById("kadim-gallery-mount");
+            const wrapper = document.getElementById(WRAPPER_ID);
+
+            if (!mount || !wrapper) return null;
+
+            let spacer = document.getElementById("kadimGallerySlotSpacer");
+
+            if (!spacer) {
+                spacer = document.createElement("div");
+                spacer.id = "kadimGallerySlotSpacer";
+                spacer.className = "kadim-gallery-slot-spacer";
+                spacer.setAttribute("aria-hidden", "true");
+                mount.insertBefore(spacer, wrapper);
+            }
+
+            this._slotSpacer = spacer;
+            return spacer;
+
+        },
+
+        removeGallerySlotSpacer() {
+
+            const spacer = document.getElementById("kadimGallerySlotSpacer") || this._slotSpacer;
+
+            if (spacer && spacer.parentNode) {
+                spacer.parentNode.removeChild(spacer);
+            }
+
+            this._slotSpacer = null;
+
+        },
+
+        scrollSlotToCenter() {
+
+            const spacer = document.getElementById("kadimGallerySlotSpacer");
+            const wrapper = document.getElementById(WRAPPER_ID);
+            const target = spacer || wrapper;
+
+            if (!target) return;
+
+            const rect = target.getBoundingClientRect();
+            const absoluteTop = rect.top + window.scrollY;
+            const centered = absoluteTop - (window.innerHeight - rect.height) / 2;
+
+            window.scrollTo(0, Math.max(0, centered));
+
+        },
+
+        clearWrapperFlipStyles() {
+
+            const wrapper = document.getElementById(WRAPPER_ID);
+
+            if (!wrapper) return;
+
+            wrapper.style.position = "";
+            wrapper.style.top = "";
+            wrapper.style.left = "";
+            wrapper.style.right = "";
+            wrapper.style.bottom = "";
+            wrapper.style.width = "";
+            wrapper.style.height = "";
+            wrapper.style.margin = "";
+            wrapper.style.borderRadius = "";
+            wrapper.style.transform = "";
+            wrapper.style.zIndex = "";
+            wrapper.style.transition = "";
+            wrapper.style.maxWidth = "";
+            wrapper.style.maxHeight = "";
+            wrapper.style.inset = "";
 
         },
 
@@ -592,6 +805,121 @@ Sequence:
 
         },
 
+        /**
+         * Cross-origin iframe steals wheel — bottom rail is the reliable exit surface.
+         * Esc is bound separately (bindExitHotkeys); works when focus is not inside iframe.
+         */
+        mountExitRail() {
+
+            if (this.viewportMode !== "fullscreen") return;
+
+            if (this._exitRail) {
+                if (document.body) {
+                    document.body.classList.add("kadim-gallery-exit-armed");
+                }
+                return;
+            }
+
+            const rail = document.createElement("div");
+            rail.id = "kadimGalleryExitRail";
+            rail.className = "kadim-gallery-exit-rail";
+            rail.setAttribute("role", "button");
+            rail.setAttribute("tabindex", "0");
+            rail.innerHTML =
+                "<span>Aşağı kaydırarak devam edin</span>" +
+                "<small>veya Esc / tıkla</small>";
+
+            const self = this;
+
+            this._exitRailWheelHandler = function (event) {
+
+                if (self.viewportMode !== "fullscreen" || !self.isSoftExitArmed()) return;
+
+                if (event.deltaY > 0) {
+                    if (event.cancelable) event.preventDefault();
+                    self._downIntent += event.deltaY;
+
+                    if (self._downIntent >= (self.getTiming("SCROLL_BRIDGE_DOWN_EXIT") || 280)) {
+                        self._downIntent = 0;
+                        self.exitFullscreenSmooth("exit-rail");
+                    }
+                }
+
+            };
+
+            rail.addEventListener("wheel", this._exitRailWheelHandler, { passive: false });
+            rail.addEventListener("click", function () {
+                if (!self.isSoftExitArmed()) return;
+                self.exitFullscreenSmooth("exit-rail-click");
+            });
+            rail.addEventListener("keydown", function (event) {
+                if (!self.isSoftExitArmed()) return;
+                if (event.key === "Enter" || event.key === " ") {
+                    if (event.cancelable) event.preventDefault();
+                    self.exitFullscreenSmooth("exit-rail-key");
+                }
+            });
+
+            document.body.appendChild(rail);
+            this._exitRail = rail;
+
+            if (document.body) {
+                document.body.classList.add("kadim-gallery-exit-armed");
+            }
+
+            console.log("[KADIM][STATUS] Gallery exit rail armed");
+
+        },
+
+        bindExitHotkeys() {
+
+            if (this._exitKeyHandler) return;
+
+            const self = this;
+
+            this._exitKeyHandler = function (event) {
+
+                if (self.viewportMode !== "fullscreen" || !self.isSoftExitArmed()) return;
+
+                if (event.key === "Escape" || event.key === "Esc") {
+                    if (event.cancelable) event.preventDefault();
+                    self.exitFullscreenSmooth("escape");
+                }
+
+            };
+
+            window.addEventListener("keydown", this._exitKeyHandler, true);
+
+        },
+
+        unbindExitHotkeys() {
+
+            if (!this._exitKeyHandler) return;
+
+            window.removeEventListener("keydown", this._exitKeyHandler, true);
+            this._exitKeyHandler = null;
+
+        },
+
+        removeExitRail() {
+
+            if (this._exitRail) {
+                if (this._exitRailWheelHandler) {
+                    this._exitRail.removeEventListener("wheel", this._exitRailWheelHandler);
+                }
+                this._exitRail.remove();
+                this._exitRail = null;
+            }
+
+            this._exitRailWheelHandler = null;
+            this.unbindExitHotkeys();
+
+            if (document.body) {
+                document.body.classList.remove("kadim-gallery-exit-armed");
+            }
+
+        },
+
         disableScrollBridge() {
 
             this.scrollBridgeActive = false;
@@ -605,6 +933,7 @@ Sequence:
             this._downIntent = 0;
             this._upIntent = 0;
             this.stopFollowWindow();
+            this.removeExitRail();
 
         },
 
@@ -621,6 +950,64 @@ Sequence:
 
         },
 
+        /**
+         * Inline upward: gallery approaching top of viewport / hero track —
+         * catch early so page cannot scroll into black (hidden hero) zone.
+         */
+        isNearHeroZone() {
+
+            const wrapper = this.getShellElement("wrapper");
+            const vh = window.innerHeight;
+
+            if (!wrapper) {
+                return window.scrollY < vh * 1.2;
+            }
+
+            const rect = wrapper.getBoundingClientRect();
+
+            // Gallery top in upper 70% OR already above fold while scrolling up
+            return rect.top < vh * 0.7 && rect.bottom > -vh * 0.2;
+
+        },
+
+        bindInlineClickToBrowse() {
+
+            if (this._inlineClickBound) return;
+
+            const wrapper = this.getShellElement("wrapper");
+
+            if (!wrapper) return;
+
+            const self = this;
+
+            this._inlineClickHandler = function () {
+
+                if (self.viewportMode !== "inline") return;
+
+                self.enterFullscreenSmooth("click");
+
+            };
+
+            wrapper.addEventListener("click", this._inlineClickHandler);
+            wrapper.classList.add("kadim-gallery-click-to-browse");
+            this._inlineClickBound = true;
+
+        },
+
+        unbindInlineClickToBrowse() {
+
+            const wrapper = this.getShellElement("wrapper");
+
+            if (wrapper && this._inlineClickHandler) {
+                wrapper.removeEventListener("click", this._inlineClickHandler);
+                wrapper.classList.remove("kadim-gallery-click-to-browse");
+            }
+
+            this._inlineClickHandler = null;
+            this._inlineClickBound = false;
+
+        },
+
         handleScrollBridge(event) {
 
             if (
@@ -633,10 +1020,15 @@ Sequence:
             }
 
             const downTh = this.getTiming("SCROLL_BRIDGE_DOWN_EXIT");
-            const upEnterTh = this.getTiming("SCROLL_BRIDGE_UP_ENTER");
             const upHeroTh = this.getTiming("SCROLL_BRIDGE_UP_HERO");
 
             if (this.viewportMode === "fullscreen") {
+
+                // Mandatory lock: hold viewport, no exit / no hero reverse
+                if (!this.isSoftExitArmed()) {
+                    if (event.cancelable) event.preventDefault();
+                    return;
+                }
 
                 if (event.deltaY > 0) {
                     this._downIntent += event.deltaY;
@@ -660,6 +1052,13 @@ Sequence:
                     if (this._upIntent >= upHeroTh) {
                         if (event.cancelable) event.preventDefault();
                         this._upIntent = 0;
+
+                        // Stacked: soft-exit to inline, then native scroll reaches hero
+                        if (this.isStackedLifecycle()) {
+                            this.exitFullscreenSmooth("scroll-up-to-stack");
+                            return;
+                        }
+
                         this.enterHeroReverse();
                         return;
                     }
@@ -671,15 +1070,23 @@ Sequence:
 
             }
 
+            // Inline upward near hero — FirstPass only (reverse overlay)
             if (this.viewportMode === "inline") {
 
-                if (event.deltaY < 0 && this.isGalleryApproachingFromBelow()) {
+                if (this.isStackedLifecycle() || this._firstPassDisposed) {
+                    this._upIntent = 0;
+                    return;
+                }
+
+                if (event.deltaY < 0 && this.isNearHeroZone()) {
+                    if (event.cancelable) event.preventDefault();
+
+                    const inlineTh = this.getTiming("SCROLL_BRIDGE_UP_HERO_INLINE") || 160;
                     this._upIntent += Math.abs(event.deltaY);
 
-                    if (this._upIntent >= upEnterTh) {
-                        if (event.cancelable) event.preventDefault();
+                    if (this._upIntent >= inlineTh) {
                         this._upIntent = 0;
-                        this.enterFullscreenSmooth("scroll-up");
+                        this.enterHeroReverse();
                     }
 
                     return;
@@ -694,16 +1101,37 @@ Sequence:
         exitFullscreenSmooth(reason) {
 
             if (this.viewportMode !== "fullscreen") return;
+            if (this._viewportTransitioning) return;
 
             const self = this;
-            const transitionMs = this.getTiming("VIEWPORT_TRANSITION_MS");
+            const transitionMs = this.getTiming("VIEWPORT_TRANSITION_MS") || 750;
 
+            this._viewportTransitioning = true;
             this.releaseScrollLockOnly(reason || "scroll-down");
+            this.removeExitRail();
             this._downIntent = 0;
             this._upIntent = 0;
+            this._softExitArmed = false;
+
+            // Keep document slot — layout must not collapse into black void
+            this.ensureGallerySlotSpacer();
+            this.scrollSlotToCenter();
+
+            const wrapper = this.getShellElement("wrapper");
+
+            if (wrapper) {
+                // Force style flush so FS → center morph actually animates
+                void wrapper.offsetWidth;
+            }
 
             if (document.body) {
+                document.body.classList.remove(
+                    "kadim-gallery-scroll-lock",
+                    "kadim-gallery-exit-armed",
+                    "kadim-instant-handoff"
+                );
                 document.body.classList.add("kadim-gallery-exiting");
+                // keep kadim-gallery-ready → CSS morphs FS → centered card
             }
 
             this.clearViewportTimer();
@@ -712,11 +1140,25 @@ Sequence:
 
                 self.enterInlineViewport();
 
+                window.requestAnimationFrame(function () {
+                    const wrapper = self.getShellElement("wrapper");
+                    if (!wrapper) return;
+                    const rect = wrapper.getBoundingClientRect();
+                    const absoluteTop = rect.top + window.scrollY;
+                    const centered = absoluteTop - (window.innerHeight - rect.height) / 2;
+                    window.scrollTo(0, Math.max(0, centered));
+                });
+
                 if (document.body) {
                     document.body.classList.remove("kadim-gallery-exiting");
                 }
 
-                console.log("[KADIM][STATUS] Gallery exited fullscreen:", reason || "scroll-down");
+                self._viewportTransitioning = false;
+
+                console.log(
+                    "[KADIM][STATUS] Gallery exited fullscreen (soft center):",
+                    reason || "scroll-down"
+                );
 
                 if (window.KadimEvents && window.KadimConstants) {
                     window.KadimEvents.emit(
@@ -727,28 +1169,225 @@ Sequence:
 
                 self.enableScrollBridge();
 
+                // Soft center exit completed → dispose FirstPass, arm Stacked
+                if (window.KadimPhase && typeof window.KadimPhase.enterStacked === "function") {
+                    window.KadimPhase.enterStacked(reason || "gallery soft-exit");
+                }
+
             }, transitionMs);
+
+        },
+
+        isStackedLifecycle() {
+
+            return !!(window.KadimPhase && window.KadimPhase.isStacked());
+
+        },
+
+        /**
+         * Tear down FirstPass-only gallery bridges (reverse handoff path).
+         * Soft FS morph + PlayCanvas shell stay alive.
+         */
+        disposeFirstPassLifecycle() {
+
+            if (this._firstPassDisposed) return;
+
+            this._firstPassDisposed = true;
+            this._upIntent = 0;
+            this._downIntent = 0;
+
+            console.log("[KADIM][STATUS] Gallery FirstPassLifecycle disposed");
+
+        },
+
+        /**
+         * Arm STACKED gallery behavior (native page scroll; FS morph kept).
+         */
+        armStackedLifecycle() {
+
+            this.enableScrollBridge();
+
+            console.log("[KADIM][STATUS] Gallery StackedLifecycle armed");
+
+        },
+
+        /**
+         * @deprecated Use KadimPhase.enterStacked — kept as thin alias for callers.
+         */
+        enableStackedMode() {
+
+            if (window.KadimPhase && typeof window.KadimPhase.enterStacked === "function") {
+                window.KadimPhase.enterStacked("gallery enableStackedMode alias");
+            }
+
+        },
+
+        isStackedMode() {
+
+            return this.isStackedLifecycle();
+
+        },
+
+        /**
+         * FirstPass re-entry helper — no-op once Stacked owns the page.
+         */
+        enterInlineFromHeroReentry(reason) {
+
+            if (this.isStackedLifecycle() || this._firstPassDisposed) {
+                return;
+            }
+
+            this._downIntent = 0;
+            this._upIntent = 0;
+            this._softExitArmed = false;
+            this._firstEntryLockActive = false;
+            this._mandatoryLockUntil = 0;
+            this._viewportTransitioning = false;
+
+            this.clearViewportTimer();
+            this.clearAutoReleaseTimer();
+            this.stopFollowWindow();
+            this.removeExitRail();
+            this.removeGallerySlotSpacer();
+            this.clearWrapperFlipStyles();
+
+            if (this._scrollLocked) {
+                this.releaseScrollLockOnly(reason || "hero-reentry-inline");
+            }
+
+            if (document.body) {
+                document.body.classList.remove(
+                    "kadim-gallery-ready",
+                    "kadim-gallery-entering",
+                    "kadim-gallery-exiting",
+                    "kadim-gallery-scroll-lock",
+                    "kadim-gallery-hidden",
+                    "kadim-gallery-exit-armed",
+                    "kadim-hero-sliding-out",
+                    "kadim-hero-reverse-active",
+                    "kadim-hero-reverse-scroll-lock",
+                    "kadim-hero-pinned",
+                    "kadim-hero-finalizing",
+                    "kadim-hero-under-camouflage",
+                    "kadim-hero-active"
+                );
+                document.body.classList.add(
+                    "kadim-gallery-released",
+                    "kadim-instant-handoff"
+                );
+            }
+
+            const wrapper = this.getShellElement("wrapper");
+
+            if (wrapper) {
+                wrapper.classList.add("is-visible", "is-loaded");
+                wrapper.style.transition = "none";
+            }
+
+            this.viewportMode = "inline";
+            this.setInlineScrollPassthrough(true);
+            this.bindInlineClickToBrowse();
+            this.enableScrollBridge();
+
+            // Instant jump — no smooth scroll (that caused “gallery rising from black”)
+            if (wrapper) {
+                const top = wrapper.getBoundingClientRect().top + window.scrollY;
+                const target = Math.max(0, top - Math.round(window.innerHeight * 0.08));
+                window.scrollTo(0, target);
+            }
+
+            window.requestAnimationFrame(function () {
+                if (document.body) {
+                    document.body.classList.remove("kadim-instant-handoff");
+                }
+                if (wrapper) {
+                    wrapper.style.transition = "";
+                }
+            });
+
+            console.log(
+                "[KADIM][STATUS] Gallery hero re-entry inline instant:",
+                reason || "hero-reentry"
+            );
+
+            if (window.KadimEvents && window.KadimConstants) {
+                window.KadimEvents.emit(
+                    window.KadimConstants.Events.GALLERY_REENTERED,
+                    {
+                        reason: reason || "hero-reentry",
+                        mode: "inline",
+                        instant: true
+                    }
+                );
+            }
 
         },
 
         enterFullscreenSmooth(reason) {
 
-            if (this.viewportMode !== "inline") return;
+            // Guard: only click (or legacy) may FS after first boot — hero reentry blocked
+            if (
+                this._hasBootedOnce &&
+                reason &&
+                (reason.indexOf("hero-") === 0 || reason === "scroll-up")
+            ) {
+                this.enterInlineFromHeroReentry(reason);
+                return;
+            }
+
+            if (this.viewportMode === "fullscreen") return;
+            if (this._viewportTransitioning) return;
 
             const self = this;
-            const transitionMs = this.getTiming("VIEWPORT_TRANSITION_MS");
+            const transitionMs = this.getTiming("VIEWPORT_TRANSITION_MS") || 750;
             const followMs = this.getTiming("SCROLL_BRIDGE_FOLLOW_MS");
+            const wrapper = this.getShellElement("wrapper");
 
+            this._viewportTransitioning = true;
             this._downIntent = 0;
             this._upIntent = 0;
 
+            // FLIP: reserve slot, pin at current rect, expand to FS
+            this.ensureGallerySlotSpacer();
+
+            if (wrapper) {
+                const rect = wrapper.getBoundingClientRect();
+                wrapper.style.transition = "none";
+                wrapper.style.position = "fixed";
+                wrapper.style.top = rect.top + "px";
+                wrapper.style.left = rect.left + "px";
+                wrapper.style.width = rect.width + "px";
+                wrapper.style.height = rect.height + "px";
+                wrapper.style.margin = "0";
+                wrapper.style.borderRadius = "12px";
+                wrapper.style.transform = "none";
+                wrapper.style.zIndex = "100";
+                wrapper.style.maxWidth = "none";
+                wrapper.style.maxHeight = "none";
+                wrapper.classList.add("is-visible", "is-loaded");
+            }
+
             if (document.body) {
-                document.body.classList.remove("kadim-gallery-released", "kadim-gallery-hidden");
+                document.body.classList.remove(
+                    "kadim-gallery-released",
+                    "kadim-gallery-hidden",
+                    "kadim-hero-sliding-out",
+                    "kadim-hero-reverse-active",
+                    "kadim-instant-handoff"
+                );
                 document.body.classList.add("kadim-gallery-entering", "kadim-gallery-ready");
             }
 
             this.viewportMode = "fullscreen";
+            this.setInlineScrollPassthrough(false);
+            this.ensureIframeInteractive();
             this.startFollowWindow(followMs);
+
+            window.requestAnimationFrame(function () {
+                window.requestAnimationFrame(function () {
+                    self.clearWrapperFlipStyles();
+                });
+            });
 
             this.clearViewportTimer();
 
@@ -758,20 +1397,19 @@ Sequence:
                     document.body.classList.remove("kadim-gallery-entering");
                 }
 
-                const wrapper = self.getShellElement("wrapper");
+                self.clearWrapperFlipStyles();
+                self._viewportTransitioning = false;
 
-                if (wrapper && typeof wrapper.scrollIntoView === "function") {
-                    wrapper.scrollIntoView({ block: "center", behavior: "smooth" });
-                }
-
-                console.log("[KADIM][STATUS] Gallery re-entered fullscreen:", reason || "scroll-up");
+                console.log("[KADIM][STATUS] Gallery entered fullscreen (soft):", reason || "click");
 
                 if (window.KadimEvents && window.KadimConstants) {
                     window.KadimEvents.emit(
                         window.KadimConstants.Events.GALLERY_REENTERED,
-                        { reason: reason || "scroll-up" }
+                        { reason: reason || "click", mode: "fullscreen" }
                     );
                 }
+
+                self.enableScrollLock({ immediateExit: true });
 
             }, transitionMs);
 
@@ -833,7 +1471,12 @@ Sequence:
 
         enterHeroReverse() {
 
-            if (this.viewportMode !== "fullscreen") return;
+            if (this.isStackedLifecycle() || this._firstPassDisposed) {
+                console.log("[KADIM][STATUS] Hero reverse skipped — StackedLifecycle");
+                return;
+            }
+
+            if (this.viewportMode !== "fullscreen" && this.viewportMode !== "inline") return;
 
             console.log("[KADIM][STATUS] Entering hero reverse from gallery");
 
@@ -841,15 +1484,37 @@ Sequence:
             this.releaseScrollLockOnly("hero-reverse");
             this.stopFollowWindow();
             this.clearViewportTimer();
+            this.clearAutoReleaseTimer();
+            this._softExitArmed = false;
+            this._firstEntryLockActive = false;
+            this._mandatoryLockUntil = 0;
+
+            // Paint last hero frame FIRST — then cover with reverse layer (no gallery-hidden black)
+            if (
+                window.KadimHero &&
+                typeof window.KadimHero.prepareReverseScrub === "function"
+            ) {
+                window.KadimHero.prepareReverseScrub();
+            }
 
             if (document.body) {
                 document.body.classList.remove(
                     "kadim-gallery-ready",
-                    "kadim-gallery-released",
                     "kadim-gallery-entering",
-                    "kadim-gallery-exiting"
+                    "kadim-gallery-exiting",
+                    "kadim-gallery-scroll-lock",
+                    "kadim-gallery-exit-armed",
+                    "kadim-gallery-hidden",
+                    "kadim-hero-under-camouflage"
                 );
-                document.body.classList.add("kadim-hero-reverse-active", "kadim-gallery-hidden");
+                document.body.classList.add(
+                    "kadim-hero-reverse-active",
+                    "kadim-instant-handoff"
+                );
+                // Keep gallery in DOM under hero (z-index) — do not opacity:0 (black flash)
+                if (!document.body.classList.contains("kadim-gallery-released")) {
+                    document.body.classList.add("kadim-gallery-released");
+                }
             }
 
             this.viewportMode = "none";
@@ -865,12 +1530,22 @@ Sequence:
                 window.KadimHero.beginReverseScrub();
             }
 
+            window.requestAnimationFrame(function () {
+                if (document.body) {
+                    document.body.classList.remove("kadim-instant-handoff");
+                }
+            });
+
         },
 
         onHeroReverseEnded() {
 
             if (document.body) {
-                document.body.classList.remove("kadim-hero-reverse-active", "kadim-gallery-hidden");
+                document.body.classList.remove(
+                    "kadim-hero-reverse-active",
+                    "kadim-hero-reverse-scroll-lock",
+                    "kadim-gallery-hidden"
+                );
                 document.body.classList.add("kadim-gallery-released");
             }
 
@@ -881,9 +1556,12 @@ Sequence:
             }
 
             this.viewportMode = "inline";
+            this._softExitArmed = false;
             this._downIntent = 0;
             this._upIntent = 0;
+            this.setInlineScrollPassthrough(true);
             this.enableScrollBridge();
+            this.bindInlineClickToBrowse();
 
             console.log("[KADIM][STATUS] Hero reverse ended — gallery inline restored");
 
@@ -915,8 +1593,7 @@ Sequence:
         },
 
         /**
-         * Called after kadim:transition:ended.
-         * Reveals wrapper; iframe may already be preloaded during transition.
+         * Reveal under transition overlay (first pass) or activate after ended.
          */
         start(transitionPayload) {
 
@@ -932,7 +1609,7 @@ Sequence:
             this.state = window.KadimConstants.GalleryStates.RUNNING;
 
             console.log(
-                "[KADIM][GALLERY] Controller Started — after transition:ended",
+                "[KADIM][GALLERY] Controller Started — reveal under overlay",
                 this._iframeReady ? "(preloaded)" : "(cold load)"
             );
 
@@ -955,7 +1632,7 @@ Sequence:
                         .then(function (frameResult) {
 
                             console.log(
-                                "[KADIM][STATUS] Scene launched",
+                                "[KADIM][STATUS] Scene launched under overlay",
                                 frameResult.frameUrl
                             );
 
@@ -987,6 +1664,9 @@ Sequence:
             this.clearViewportTimer();
             this.disableScrollBridge();
             this.stopFollowWindow();
+            this.unbindInlineClickToBrowse();
+            this.removeGallerySlotSpacer();
+            this.clearWrapperFlipStyles();
             this.releaseScrollLockOnly("destroy");
 
             if (document.body) {
@@ -997,6 +1677,7 @@ Sequence:
                     "kadim-gallery-entering",
                     "kadim-gallery-exiting",
                     "kadim-gallery-hidden",
+                    "kadim-gallery-exit-armed",
                     "kadim-hero-reverse-active",
                     "kadim-gallery-first-entry"
                 );
@@ -1021,6 +1702,11 @@ Sequence:
             this._configPromise = null;
             this._iframeReady = false;
             this._hasBootedOnce = false;
+            this._preloadPromise = null;
+            this._mandatoryLockUntil = 0;
+            this._firstEntryLockActive = false;
+            this._softExitArmed = false;
+            this._firstPassDisposed = false;
             this.viewportMode = "none";
 
             console.log("[KADIM][GALLERY] Controller Destroyed");

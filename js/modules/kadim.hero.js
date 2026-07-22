@@ -104,7 +104,7 @@ Status  : Development
 			},
 
 			curtain: {
-				start: 0.88,
+				start: 1.0,
 				end: 1.0
 			}
 
@@ -116,6 +116,18 @@ Status  : Development
 		_scenePointerHandler: null,
 		_reverseScrubActive: false,
 		_reverseWheelHandler: null,
+		_reverseScrollY: 0,
+		_reverseScrollLockHandler: null,
+		_stackedScrollBound: false,
+		_stackedScrollHandler: null,
+		_firstPassDisposed: false,
+		_nearEndEmitted: false,
+		_postFinishArmed: false,
+		_postFinishDownIntent: 0,
+		_postFinishWheelHandler: null,
+		_handoffRequested: false,
+		_scrollGateArmed: false,
+		_scrollGateHandler: null,
 		_menuOffsetHandler: null,
 		_finishing: false,
 		_finalFrameGateRaf: null,
@@ -233,6 +245,12 @@ Status  : Development
 
 		},
 
+		getLifecyclePhase() {
+
+			return window.KadimPhase ? window.KadimPhase.get() : "FIRST_PASS";
+
+		},
+
 		isReady() {
 
 			return this.state === this.sceneStates.READY;
@@ -328,16 +346,242 @@ Status  : Development
 
 			if (!document.body) return;
 
+			// After FirstPass dispose, Stacked owns layout (sticky) — never re-fix fixed
+			if (
+				this._firstPassDisposed ||
+				(window.KadimPhase && window.KadimPhase.isStacked())
+			) {
+				document.body.classList.remove(
+					"kadim-hero-active",
+					"kadim-hero-finalizing",
+					"kadim-hero-pinned"
+				);
+				this.disarmHeroScrollGate();
+				return;
+			}
+
 			if (active) {
 				document.body.classList.add("kadim-hero-active");
+				this.armHeroScrollGate();
 			} else {
 				document.body.classList.remove("kadim-hero-active");
+				this.disarmHeroScrollGate();
 			}
 
 			if (finalizing) {
 				document.body.classList.add("kadim-hero-finalizing");
 			} else {
 				document.body.classList.remove("kadim-hero-finalizing");
+			}
+
+		},
+
+		isStackedLifecycle() {
+
+			return !!(window.KadimPhase && window.KadimPhase.isStacked());
+
+		},
+
+		/**
+		 * Tear down FIRST_PASS-only machinery. Shared kernel (frames/render) stays alive.
+		 */
+		disposeFirstPassLifecycle() {
+
+			if (this._firstPassDisposed) return;
+
+			console.log("[KADIM][STATUS] Hero FirstPassLifecycle disposed");
+
+			this._firstPassDisposed = true;
+			this._reverseScrubActive = false;
+			this._finishing = false;
+			this._handoffRequested = false;
+			this._postFinishArmed = false;
+			this._postFinishDownIntent = 0;
+
+			this.clearFinalFrameGate();
+			this.unlockReverseScroll();
+			this.disarmPostFinishScroll();
+			this.disarmHeroScrollGate();
+
+			if (this._reverseWheelHandler) {
+				window.removeEventListener("wheel", this._reverseWheelHandler);
+				this._reverseWheelHandler = null;
+			}
+
+			if (this._postFinishWheelHandler) {
+				window.removeEventListener("wheel", this._postFinishWheelHandler);
+				this._postFinishWheelHandler = null;
+			}
+
+			if (document.body) {
+				document.body.classList.remove(
+					"kadim-hero-active",
+					"kadim-hero-pinned",
+					"kadim-hero-finalizing",
+					"kadim-hero-under-camouflage",
+					"kadim-hero-sliding-out",
+					"kadim-hero-reverse-active",
+					"kadim-hero-reverse-scroll-lock"
+				);
+			}
+
+		},
+
+		/**
+		 * Arm STACKED scroll ownership (browser scroll → timeline).
+		 */
+		armStackedLifecycle() {
+
+			if (this._destroyed || !this.initialized) return false;
+
+			this.setState(this.sceneStates.PLAYING, { force: true });
+			this.bindStackedScroll();
+
+			const progress = this.progressFromHeroScroll();
+			this.timeline.progress = progress;
+			const frame = this.progressToFrameIndex(progress);
+			this.timeline.targetFrame = frame;
+			this.reconcileWindow(frame, "stacked-enter");
+			this.renderFrame(frame, true);
+			this.syncScenesToProgress(progress);
+			this.syncCurtainToProgress(progress);
+			this.syncAstraMenuVisibility(progress);
+
+			if (
+				window.KadimHeroController &&
+				typeof window.KadimHeroController.resumeFromReverse === "function"
+			) {
+				window.KadimHeroController.resumeFromReverse();
+			}
+
+			console.log("[KADIM][STATUS] Hero StackedLifecycle armed");
+			return true;
+
+		},
+
+		bindStackedScroll() {
+
+			if (this._stackedScrollBound) return;
+
+			const self = this;
+
+			this._stackedScrollHandler = function () {
+
+				if (self._destroyed || !self.isStackedLifecycle()) {
+					return;
+				}
+
+				self.updateTimeline(self.progressFromHeroScroll());
+
+			};
+
+			window.addEventListener("scroll", this._stackedScrollHandler, { passive: true });
+			this._stackedScrollBound = true;
+
+		},
+
+		unbindStackedScroll() {
+
+			if (!this._stackedScrollBound) return;
+
+			if (this._stackedScrollHandler) {
+				window.removeEventListener("scroll", this._stackedScrollHandler);
+			}
+
+			this._stackedScrollHandler = null;
+			this._stackedScrollBound = false;
+
+		},
+
+		getHeroTrackElement() {
+
+			return (
+				document.querySelector(".kadim-scroll-track") ||
+				document.getElementById("scroll-track")
+			);
+
+		},
+
+		getHeroScrollMax() {
+
+			const track = this.getHeroTrackElement();
+
+			if (!track) {
+				return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+			}
+
+			// Progress must end when the hero track ends — ignore WP/gallery below
+			const trackBottom = track.offsetTop + track.offsetHeight;
+			return Math.max(1, trackBottom - window.innerHeight);
+
+		},
+
+		progressFromHeroScroll() {
+
+			const maxScroll = this.getHeroScrollMax();
+			if (maxScroll <= 0) return 0;
+			return Math.max(0, Math.min(1, window.scrollY / maxScroll));
+
+		},
+
+		armHeroScrollGate() {
+
+			if (this._scrollGateArmed || this._destroyed) return;
+
+			this._scrollGateArmed = true;
+
+			if (!this._scrollGateHandler) {
+				this._scrollGateHandler = this.handleHeroScrollGate.bind(this);
+			}
+
+			window.addEventListener("scroll", this._scrollGateHandler, { passive: false });
+			window.addEventListener("wheel", this._scrollGateHandler, { passive: false });
+
+		},
+
+		disarmHeroScrollGate() {
+
+			this._scrollGateArmed = false;
+
+			if (this._scrollGateHandler) {
+				window.removeEventListener("scroll", this._scrollGateHandler);
+				window.removeEventListener("wheel", this._scrollGateHandler);
+			}
+
+		},
+
+		handleHeroScrollGate(event) {
+
+			if (!this._scrollGateArmed || this._destroyed) return;
+
+			// After handoff / gallery owns viewport — stop clamping
+			if (
+				document.body &&
+				(
+					document.body.classList.contains("kadim-gallery-ready") ||
+					document.body.classList.contains("kadim-gallery-transition") ||
+					document.body.classList.contains("kadim-hero-under-camouflage")
+				)
+			) {
+				return;
+			}
+
+			if (
+				this.state !== this.sceneStates.PLAYING &&
+				this.state !== this.sceneStates.READY &&
+				this.state !== this.sceneStates.FINISHED &&
+				this.state !== this.sceneStates.PAUSED
+			) {
+				return;
+			}
+
+			const maxScroll = this.getHeroScrollMax();
+
+			if (window.scrollY > maxScroll) {
+				if (event && event.type === "wheel" && event.cancelable) {
+					event.preventDefault();
+				}
+				window.scrollTo(0, maxScroll);
 			}
 
 		},
@@ -1087,14 +1331,8 @@ Status  : Development
 
 			if (!curtain) return;
 
-			const cfg = this.storyConfig.curtain || { start: 0.88, end: 1.0 };
-			let alpha = 0;
-
-			if (progress >= cfg.start) {
-				alpha = (progress - cfg.start) / Math.max(0.0001, cfg.end - cfg.start);
-			}
-
-			curtain.style.opacity = String(Math.min(1, Math.max(0, alpha)));
+			// v3: last frame stays fully visible until camouflage — no pre-darken
+			curtain.style.opacity = "0";
 
 		},
 
@@ -1329,6 +1567,9 @@ Status  : Development
 			const slot = this.frameSlots[index];
 
 			if (!slot || slot.state === "empty") return;
+
+			// Never evict the frame currently on canvas (avoids blank/jump mid-scrub)
+			if (index === this.currentFrame) return;
 
 			if (!this.bootstrapReady && index < this.storyConfig.minimumFramesToStart) {
 				return;
@@ -1753,6 +1994,9 @@ Status  : Development
 
 			if (this._destroyed || !this.initialized) return;
 
+			// Reverse scrub owns the timeline — ignore scroll/lab sync (prevents frame jumps)
+			if (this._reverseScrubActive) return;
+
 			if (
 				this.state === this.sceneStates.FINISHED ||
 				this.state === this.sceneStates.DESTROYED
@@ -1774,12 +2018,222 @@ Status  : Development
 
 			this.syncScenesToProgress(progress);
 			this.syncCurtainToProgress(progress);
+			this.emitNearEndIfNeeded(progress);
+			this.syncAstraMenuVisibility(progress);
 
+			// Stacked: hold last frame and let page continue into gallery — no pin/finish lock
 			if (progress >= 1 && !this._reverseScrubActive) {
+				if (this.isStackedLifecycle()) {
+					return;
+				}
 				this.finish();
 			}
 
         },
+
+		emitNearEndIfNeeded(progress) {
+
+			if (this._nearEndEmitted || this._reverseScrubActive || this._destroyed) {
+				return;
+			}
+
+			const threshold = (
+				window.KadimConstants &&
+				window.KadimConstants.Timing &&
+				window.KadimConstants.Timing.HERO_NEAR_END_PROGRESS
+			) || 0.55;
+
+			if (progress < threshold) return;
+
+			this._nearEndEmitted = true;
+
+			console.log("[KADIM][STATUS] Hero near-end — requesting gallery preload", progress);
+
+			if (window.KadimEvents && window.KadimConstants) {
+				window.KadimEvents.emit(
+					window.KadimConstants.Events.HERO_NEAR_END,
+					{
+						progress: progress,
+						frame: this.timeline.targetFrame,
+						frameCount: this.storyConfig.frameCount
+					}
+				);
+			}
+
+		},
+
+		syncAstraMenuVisibility(progress) {
+
+			if (!document.body) return;
+
+			if (progress <= 0.04) {
+				document.body.classList.add("kadim-astra-menu-visible");
+			} else {
+				document.body.classList.remove("kadim-astra-menu-visible");
+			}
+
+		},
+
+		slideOutForGallery() {
+
+			this.hideUnderCamouflage();
+
+		},
+
+		hideUnderCamouflage() {
+
+			if (document.body) {
+				document.body.classList.add("kadim-hero-under-camouflage");
+				document.body.classList.remove(
+					"kadim-hero-sliding-out",
+					"kadim-hero-active",
+					"kadim-hero-finalizing",
+					"kadim-hero-pinned"
+				);
+			}
+
+			console.log("[KADIM][STATUS] Hero hidden under camouflage (user does not see swap)");
+
+		},
+
+		restoreAfterReverse() {
+
+			if (document.body) {
+				document.body.classList.remove(
+					"kadim-hero-sliding-out",
+					"kadim-hero-under-camouflage",
+					"kadim-gallery-hidden"
+				);
+				document.body.classList.add("kadim-hero-active");
+			}
+
+		},
+
+		armPostFinishScroll() {
+
+			if (this._postFinishArmed || this._destroyed) return;
+
+			this._postFinishArmed = true;
+			this._postFinishDownIntent = 0;
+			this._handoffRequested = false;
+
+			if (document.body) {
+				document.body.classList.add("kadim-hero-pinned");
+				document.body.classList.remove("kadim-hero-finalizing");
+				document.body.classList.add("kadim-hero-active");
+			}
+
+			if (!this._postFinishWheelHandler) {
+				this._postFinishWheelHandler = this.handlePostFinishWheel.bind(this);
+			}
+
+			window.addEventListener("wheel", this._postFinishWheelHandler, { passive: false });
+
+			console.log("[KADIM][STATUS] Hero pinned on last frame — await post-finish scroll");
+
+		},
+
+		disarmPostFinishScroll() {
+
+			this._postFinishArmed = false;
+			this._postFinishDownIntent = 0;
+
+			if (this._postFinishWheelHandler) {
+				window.removeEventListener("wheel", this._postFinishWheelHandler);
+			}
+
+			if (document.body) {
+				document.body.classList.remove("kadim-hero-pinned");
+			}
+
+		},
+
+		handlePostFinishWheel(event) {
+
+			if (!this._postFinishArmed || this._handoffRequested || this._destroyed) {
+				return;
+			}
+
+			if (this.state !== this.sceneStates.FINISHED) return;
+
+			if (event.cancelable) {
+				event.preventDefault();
+			}
+
+			const downTh = (
+				window.KadimConstants &&
+				window.KadimConstants.Timing &&
+				window.KadimConstants.Timing.POST_FINISH_DOWN_THRESHOLD
+			) || 180;
+
+			const firstPassDone = !!(
+				window.KadimTransitionController &&
+				window.KadimTransitionController.firstPassComplete
+			) || !!(
+				window.KadimGalleryController &&
+				window.KadimGalleryController._hasBootedOnce
+			);
+
+			// FirstPass-only pin path — disposed after soft exit
+			if (this._firstPassDisposed || this.isStackedLifecycle()) {
+				this.disarmPostFinishScroll();
+				return;
+			}
+
+			if (event.deltaY > 0) {
+
+				this._postFinishDownIntent += event.deltaY;
+
+				if (this._postFinishDownIntent >= downTh) {
+					if (firstPassDone) {
+						this.disarmPostFinishScroll();
+						// v6.3: keep last frame visible until gallery inline covers (no black gap)
+						if (
+							window.KadimGalleryController &&
+							typeof window.KadimGalleryController.enterInlineFromHeroReentry === "function"
+						) {
+							window.KadimGalleryController.enterInlineFromHeroReentry("hero-pinned-reentry");
+						}
+
+						return;
+					}
+
+					this.requestHandoff();
+				}
+
+				return;
+
+			}
+
+			if (event.deltaY < 0) {
+				this.disarmPostFinishScroll();
+				this.beginReverseScrub();
+			}
+
+		},
+
+		requestHandoff() {
+
+			if (this._handoffRequested) return;
+
+			this._handoffRequested = true;
+			this.disarmPostFinishScroll();
+
+			console.log("[KADIM][STATUS] Post-finish scroll — requesting camouflage handoff");
+
+			if (window.KadimEvents && window.KadimConstants) {
+				window.KadimEvents.emit(
+					window.KadimConstants.Events.HANDOFF_REQUEST,
+					{
+						source: "post-finish-scroll",
+						progress: 1,
+						frame: this.timeline.targetFrame,
+						frameCount: this.storyConfig.frameCount
+					}
+				);
+			}
+
+		},
 
 		isReverseScrubActive() {
 
@@ -1808,16 +2262,122 @@ Status  : Development
 
 		},
 
+		/**
+		 * Clamp wheel → progress so a single fast tick cannot jump to frame 0.
+		 */
+		clampReverseWheelDelta(deltaY) {
+
+			const sensitivity = Math.max(420, window.innerHeight * 0.75);
+			const raw = deltaY / sensitivity;
+			const maxStep = (
+				window.KadimConstants &&
+				window.KadimConstants.Timing &&
+				typeof window.KadimConstants.Timing.REVERSE_SCRUB_MAX_STEP === "number"
+			)
+				? window.KadimConstants.Timing.REVERSE_SCRUB_MAX_STEP
+				: 0.025;
+
+			return Math.max(-maxStep, Math.min(maxStep, raw));
+
+		},
+
+		lockReverseScroll() {
+
+			if (document.body) {
+				document.body.classList.add("kadim-hero-reverse-scroll-lock");
+			}
+
+			this._reverseScrollY = window.scrollY;
+
+			if (!this._reverseScrollLockHandler) {
+				const self = this;
+				this._reverseScrollLockHandler = function () {
+					if (!self._reverseScrubActive) return;
+					const pin = typeof self._reverseScrollY === "number"
+						? self._reverseScrollY
+						: window.scrollY;
+					if (Math.abs(window.scrollY - pin) > 1) {
+						window.scrollTo(0, pin);
+					}
+				};
+			}
+
+			window.addEventListener("scroll", this._reverseScrollLockHandler, { passive: false });
+
+		},
+
+		unlockReverseScroll() {
+
+			if (document.body) {
+				document.body.classList.remove("kadim-hero-reverse-scroll-lock");
+			}
+
+			if (this._reverseScrollLockHandler) {
+				window.removeEventListener("scroll", this._reverseScrollLockHandler);
+			}
+
+		},
+
+		/**
+		 * Arm reverse BEFORE layout/CSS that collapses the hero track.
+		 * Shows last frame immediately — no document scrub during reverse.
+		 */
+		prepareReverseScrub() {
+
+			if (this._destroyed || !this.initialized) return false;
+
+			// FirstPass-only; Stacked uses native scroll
+			if (this._firstPassDisposed || this.isStackedLifecycle()) return false;
+
+			this._reverseScrubActive = true;
+			this._finishing = false;
+			this._nearEndEmitted = false;
+			this.clearFinalFrameGate();
+			this.cancelRenderLifecycle();
+
+			const lastFrame = this.storyConfig.frameCount - 1;
+			const maxScroll = this.getHeroScrollMax();
+
+			if (maxScroll > 0) {
+				window.scrollTo(0, maxScroll);
+				this._reverseScrollY = maxScroll;
+			} else {
+				this._reverseScrollY = window.scrollY;
+			}
+
+			// Reveal hero canvas under reverse layer before gallery hide flash
+			this.setHeroViewportState(true, false);
+			this.restoreAfterReverse();
+
+			this.timeline.progress = 1;
+			this.timeline.targetFrame = lastFrame;
+			this.reconcileWindow(lastFrame, "reverse-prepare");
+			this.renderFrame(lastFrame, true);
+			this.syncScenesToProgress(1);
+			this.syncCurtainToProgress(1);
+
+			return true;
+
+		},
+
 		beginReverseScrub() {
 
 			if (this._destroyed || !this.initialized) return false;
 
+			// FirstPass-only; Stacked uses native scroll
+			if (this._firstPassDisposed || this.isStackedLifecycle()) {
+				console.log("[KADIM][STATUS] Reverse scrub skipped — StackedLifecycle");
+				return false;
+			}
+
 			console.log("[KADIM][STATUS] Hero reverse scrub started");
 
-			this._reverseScrubActive = true;
-			this._finishing = false;
-			this.clearFinalFrameGate();
+			if (!this._reverseScrubActive) {
+				this.prepareReverseScrub();
+			}
+
 			this.setHeroViewportState(true, false);
+			this.restoreAfterReverse();
 
 			this.disableSpatialInteraction(false);
 			this.bindEvents();
@@ -1825,13 +2385,23 @@ Status  : Development
 			this.mountHeroShell();
 
 			const lastFrame = this.storyConfig.frameCount - 1;
+			const maxScroll = this.getHeroScrollMax();
+
+			if (maxScroll > 0) {
+				window.scrollTo(0, maxScroll);
+				this._reverseScrollY = maxScroll;
+			}
 
 			this.timeline.progress = 1;
 			this.timeline.targetFrame = lastFrame;
+			this.cancelRenderLifecycle();
 			this.reconcileWindow(lastFrame, "reverse-start");
 			this.renderFrame(lastFrame, true);
 			this.syncScenesToProgress(1);
 			this.syncCurtainToProgress(1);
+			this.syncAstraMenuVisibility(1);
+
+			this.lockReverseScroll();
 
 			this.setState(this.sceneStates.PLAYING, { force: true });
 
@@ -1846,6 +2416,7 @@ Status  : Development
 				this._reverseWheelHandler = this.handleReverseWheel.bind(this);
 			}
 
+			window.removeEventListener("wheel", this._reverseWheelHandler);
 			window.addEventListener("wheel", this._reverseWheelHandler, { passive: false });
 
 			if (window.KadimEvents && window.KadimConstants) {
@@ -1866,21 +2437,38 @@ Status  : Development
 
 			if (!this._reverseScrubActive || this._destroyed) return;
 
-			const sensitivity = Math.max(320, window.innerHeight * 0.55);
-			const delta = -event.deltaY / sensitivity;
+			if (event.cancelable) {
+				event.preventDefault();
+			}
+
+			const delta = this.clampReverseWheelDelta(event.deltaY);
 			const nextProgress = Math.max(
 				0,
 				Math.min(1, this.timeline.progress + delta)
 			);
 
-			if (event.cancelable) {
-				event.preventDefault();
-			}
-
 			this.scrubToProgress(nextProgress);
+			this.syncAstraMenuVisibility(nextProgress);
+
+			// Hold document scroll pinned — timeline only (no page travel into black)
+			if (typeof this._reverseScrollY === "number") {
+				window.scrollTo(0, this._reverseScrollY);
+			}
 
 			if (nextProgress <= 0.001) {
 				this.endReverseScrub();
+				return;
+			}
+
+			if (nextProgress >= 0.999 && event.deltaY > 0) {
+				this._reverseScrubActive = false;
+				this.unlockReverseScroll();
+
+				if (this._reverseWheelHandler) {
+					window.removeEventListener("wheel", this._reverseWheelHandler);
+				}
+
+				this.finish();
 			}
 
 		},
@@ -1890,12 +2478,14 @@ Status  : Development
 			if (!this._reverseScrubActive) return;
 
 			this._reverseScrubActive = false;
+			this.unlockReverseScroll();
 
 			if (this._reverseWheelHandler) {
 				window.removeEventListener("wheel", this._reverseWheelHandler);
 			}
 
 			this.scrubToProgress(0);
+			window.scrollTo(0, 0);
 
 			console.log("[KADIM][STATUS] Hero reverse scrub ended — frame 0");
 
@@ -2172,7 +2762,7 @@ Status  : Development
 
 				if (this._destroyed || !this.initialized || !this._finishing) return;
 
-				console.log("[KADIM][HERO] Module Finish");
+				console.log("[KADIM][HERO] Module Finish — pin last frame");
 
 				this.destroyEnvironmentAnimations();
 				this.cancelRenderLifecycle();
@@ -2186,6 +2776,9 @@ Status  : Development
 					this.setHeroViewportState(true, false);
 					return;
 				}
+
+				this.setHeroViewportState(true, false);
+				this.armPostFinishScroll();
 
 				if (
 					window.KadimHeroController &&
@@ -2267,7 +2860,16 @@ Status  : Development
 				this._reverseWheelHandler = null;
 			}
 
+			this.unlockReverseScroll();
+			this.disarmPostFinishScroll();
+			this.disarmHeroScrollGate();
+			this.unbindStackedScroll();
+			this._postFinishWheelHandler = null;
+			this._scrollGateHandler = null;
+			this._handoffRequested = false;
 			this._reverseScrubActive = false;
+			this._firstPassDisposed = false;
+			this._reverseScrollLockHandler = null;
 
             this.frameSlots = [];
 

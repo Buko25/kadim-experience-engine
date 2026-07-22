@@ -39,22 +39,19 @@ Exit criteria:
 
 ## Phase 3 - Transition / Gallery Regression
 
-Status: In progress
+Status: **Blocked on Scenario v2 coding** — see `07_EXPERIENCE_SCENARIO.md`
 
-- Validate `kadim:hero:finished -> kadim:transition:ended -> kadim:gallery:entered`.
-- Validate Gallery iframe preload/reveal sequence.
-- Validate final Hero frame remains visible until the black transition overlay owns the viewport.
-- Validate Gallery becomes fullscreen under the overlay before fade-out.
-- Validate repeat entry skips the black/video transition when the iframe is already booted.
-- Validate scroll lock auto-release after 30s.
-- Validate scroll down exit to WordPress content.
-- Validate scroll up re-entry to fullscreen Gallery.
-- Validate persistent upward scroll triggers Hero reverse scrub.
+- Validate near-end preload (`kadim:hero:near-end` → hidden iframe).
+- Validate first pass: finished → blur + Logo_hareketli → Hero slide-out → Gallery under overlay → fade when video∧ready.
+- Validate PlayCanvas splash never visible.
+- Validate mandatory gallery lock, then insistent down → soft exit → WP/footer.
+- Validate up re-entry fullscreen **without** logo/video.
+- Validate insistent up → Hero reverse + Astra near frame 0.
 - Validate destroy/restart without duplicate listeners.
 
 Exit criteria:
 
-- Gallery and Transition can be started, destroyed and reinitialized in lab without duplicate events.
+- Lab E2E matches Scenario v2; live WP retest passes.
 
 ---
 

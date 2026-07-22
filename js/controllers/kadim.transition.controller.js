@@ -4,12 +4,14 @@
 KADIM EXPERIENCE ENGINE
 Module  : Transition Controller
 File    : kadim.transition.controller.js
-Version : 1.0.0-alpha
+Version : 1.2.0-alpha
 Status  : Development
 
-Role    : Hero → Gallery intro overlay + video
-          Parallel: triggers hidden Gallery iframe preload
-          Emits kadim:transition:start / :ended
+Role    : First-pass camouflage only
+          1) Cover last frame with blur/logo
+          2) Under cover: hide Hero + prepare Gallery fullscreen
+          3) Fade only when video ended AND iframe ready
+          User never sees PlayCanvas splash or Hero/Gallery swap
 
 ====================================================
 */
@@ -27,8 +29,8 @@ Role    : Hero → Gallery intro overlay + video
 
     const TRANSITION_ID = "kadimTransition";
     const INTRO_VIDEO_ID = "kadimIntroVideo";
-    const FADE_OUT_MS = 1400;
     const VIDEO_FALLBACK_MS = 12000;
+    const COVER_SETTLE_MS = 120;
 
     const TransitionController = {
 
@@ -37,6 +39,8 @@ Role    : Hero → Gallery intro overlay + video
         initialized: false,
 
         started: false,
+
+        firstPassComplete: false,
 
         config: null,
 
@@ -47,6 +51,16 @@ Role    : Hero → Gallery intro overlay + video
         getState() {
 
             return this.state;
+
+        },
+
+        getFadeMs() {
+
+            return (
+                window.KadimConstants &&
+                window.KadimConstants.Timing &&
+                window.KadimConstants.Timing.OVERLAY_FADE_MS
+            ) || 1400;
 
         },
 
@@ -61,6 +75,30 @@ Role    : Hero → Gallery intro overlay + video
             }
 
             return "/kadim-engine/gallery.config.json";
+
+        },
+
+        resolveAssetUrl(url) {
+
+            if (!url || typeof url !== "string") return url;
+
+            const inLab = (
+                window.location &&
+                typeof window.location.pathname === "string" &&
+                window.location.pathname.indexOf("/test/") !== -1
+            );
+
+            if (!inLab) return url;
+
+            if (url.indexOf("/kadim-engine/assets/") === 0) {
+                return ".." + url.replace("/kadim-engine", "");
+            }
+
+            if (url.indexOf("/assets/") === 0) {
+                return ".." + url;
+            }
+
+            return url;
 
         },
 
@@ -90,6 +128,13 @@ Role    : Hero → Gallery intro overlay + video
                 .then(function (config) {
 
                     self.config = config || {};
+
+                    if (self.config.transitionVideo) {
+                        self.config.transitionVideo = self.resolveAssetUrl(
+                            self.config.transitionVideo
+                        );
+                    }
+
                     return self.config;
 
                 })
@@ -110,7 +155,7 @@ Role    : Hero → Gallery intro overlay + video
             const overlay = document.getElementById(TRANSITION_ID);
 
             if (document.body) {
-                document.body.classList.remove("kadim-gallery-ready");
+                document.body.classList.remove("kadim-gallery-ready", "kadim-gallery-released");
                 document.body.classList.add("kadim-gallery-transition");
                 document.body.classList.remove("kadim-hero-finalizing");
             }
@@ -130,6 +175,7 @@ Role    : Hero → Gallery intro overlay + video
         hideOverlay() {
 
             const overlay = document.getElementById(TRANSITION_ID);
+            const fadeMs = this.getFadeMs();
 
             if (document.body) {
                 document.body.classList.remove("kadim-gallery-transition");
@@ -147,7 +193,21 @@ Role    : Hero → Gallery intro overlay + video
                 window.setTimeout(function () {
                     overlay.classList.remove("is-fading-out");
                     resolve();
-                }, FADE_OUT_MS);
+                }, fadeMs);
+
+            });
+
+        },
+
+        waitCoverOpaque() {
+
+            return new Promise(function (resolve) {
+
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(function () {
+                        window.setTimeout(resolve, COVER_SETTLE_MS);
+                    });
+                });
 
             });
 
@@ -170,11 +230,12 @@ Role    : Hero → Gallery intro overlay + video
 
             if (config && config.transitionVideo) {
                 const source = video.querySelector("source");
+                const videoUrl = config.transitionVideo;
 
                 if (source) {
-                    source.src = config.transitionVideo;
+                    source.src = videoUrl;
                 } else {
-                    video.src = config.transitionVideo;
+                    video.src = videoUrl;
                 }
 
                 video.load();
@@ -186,11 +247,10 @@ Role    : Hero → Gallery intro overlay + video
 
         playIntro(config) {
 
-            this.showOverlay();
             const video = this.prepareVideo(config);
 
             if (!video) {
-                return Promise.resolve({ skipped: true });
+                return Promise.resolve({ skipped: true, reason: "no-video" });
             }
 
             const self = this;
@@ -221,7 +281,7 @@ Role    : Hero → Gallery intro overlay + video
 
                 function triggerPlay() {
 
-                    console.log("[KADIM][TRANSITION] video.play()");
+                    console.log("[KADIM][STATUS] Logo_hareketli play() under camouflage");
 
                     const playResult = video.play();
 
@@ -274,13 +334,11 @@ Role    : Hero → Gallery intro overlay + video
 
             const detail = payload || {};
 
-            // Primary Gallery handoff signal
             window.KadimEvents.emit(
                 window.KadimConstants.Events.TRANSITION_ENDED,
                 detail
             );
 
-            // Legacy alias kept for compatibility
             window.KadimEvents.emit(
                 window.KadimConstants.Events.TRANSITION_END,
                 detail
@@ -304,13 +362,12 @@ Role    : Hero → Gallery intro overlay + video
         },
 
         /**
-         * Run intro after hero:finished.
-         * Parallel: intro video + hidden Gallery iframe preload.
-         * Emits ended only when both complete; overlay shows spinner if video ends first.
+         * Camouflage handoff (first pass only):
+         * Cover last frame → invisible swap under cover → fade when ready.
          */
         start(payload) {
 
-            if (this.started) {
+            if (this.started || this.firstPassComplete) {
                 return Promise.resolve({ alreadyStarted: true });
             }
 
@@ -324,76 +381,94 @@ Role    : Hero → Gallery intro overlay + video
 
                     const overlay = self.showOverlay();
 
-                    if (window.KadimEvents && window.KadimConstants) {
-                        window.KadimEvents.emit(
-                            window.KadimConstants.Events.TRANSITION_START,
-                            {
-                                source: "hero:finished",
-                                hero: payload || null
-                            }
-                        );
-                    }
+                    console.log("[KADIM][STATUS] Camouflage cover on last frame");
 
-                    console.log("[KADIM][STATUS] Transition started — parallel gallery preload");
-
-                    const preloadPromise = (
-                        window.KadimGalleryController &&
-                        typeof window.KadimGalleryController.preloadFrame === "function"
-                    )
-                        ? window.KadimGalleryController.preloadFrame(config)
-                        : Promise.resolve({ skipped: true });
-
-                    const introPromise = self.playIntro(config);
-
-                    introPromise.then(function () {
+                    return self.waitCoverOpaque().then(function () {
 
                         if (
-                            overlay &&
-                            window.KadimGalleryController &&
-                            !window.KadimGalleryController._iframeReady
+                            window.KadimHero &&
+                            typeof window.KadimHero.hideUnderCamouflage === "function"
                         ) {
-                            overlay.classList.add("is-loading");
-                            console.log("[KADIM][STATUS] Intro done — waiting for gallery preload");
+                            window.KadimHero.hideUnderCamouflage();
                         }
 
-                    });
+                        if (window.KadimEvents && window.KadimConstants) {
+                            window.KadimEvents.emit(
+                                window.KadimConstants.Events.TRANSITION_START,
+                                {
+                                    source: "handoff:request",
+                                    firstPass: true,
+                                    hero: payload || null,
+                                    frameUrl: config.frameUrl || null,
+                                    ambientAudio: config.ambientAudio || null
+                                }
+                            );
+                        }
 
-                    return Promise.all([introPromise, preloadPromise])
-                        .then(function (results) {
+                        console.log("[KADIM][STATUS] Under cover — gallery prepare + logo");
 
-                            const introResult = results[0];
+                        const readyPromise = (
+                            window.KadimGalleryController &&
+                            typeof window.KadimGalleryController.waitUntilIframeReady === "function"
+                        )
+                            ? window.KadimGalleryController.waitUntilIframeReady(config)
+                            : Promise.resolve({ skipped: true });
 
-                            if (overlay) {
-                                overlay.classList.remove("is-loading");
+                        const introPromise = self.playIntro(config);
+
+                        introPromise.then(function () {
+
+                            if (
+                                overlay &&
+                                window.KadimGalleryController &&
+                                !window.KadimGalleryController._iframeReady
+                            ) {
+                                overlay.classList.add("is-loading");
+                                console.log("[KADIM][STATUS] Logo done — waiting PlayCanvas ready");
                             }
 
-                            self.state = "ENDED";
+                        });
 
-                            const endedPayload = {
-                                source: "transition",
-                                reason: introResult && introResult.reason,
-                                hero: payload || null,
-                                ambientAudio: config.ambientAudio || null,
-                                frameUrl: config.frameUrl || null,
-                                iframePreloaded: true
-                            };
+                        return Promise.all([introPromise, readyPromise])
+                            .then(function (results) {
 
-                            console.log("[KADIM][STATUS] Transition ended - gallery reveal under overlay");
+                                const introResult = results[0];
 
-                            self.emitEnded(endedPayload);
+                                if (overlay) {
+                                    overlay.classList.remove("is-loading");
+                                }
 
-                            return new Promise(function (resolve) {
-                                requestAnimationFrame(function () {
-                                    requestAnimationFrame(resolve);
+                                self.state = "ENDED";
+                                self.firstPassComplete = true;
+
+                                const endedPayload = {
+                                    source: "transition",
+                                    firstPass: true,
+                                    reason: introResult && introResult.reason,
+                                    hero: payload || null,
+                                    ambientAudio: config.ambientAudio || null,
+                                    frameUrl: config.frameUrl || null,
+                                    iframePreloaded: true
+                                };
+
+                                console.log("[KADIM][STATUS] Ready under cover — fading camouflage");
+
+                                self.emitEnded(endedPayload);
+
+                                return new Promise(function (resolve) {
+                                    requestAnimationFrame(function () {
+                                        requestAnimationFrame(resolve);
+                                    });
+                                }).then(function () {
+                                    return self.hideOverlay();
+                                }).then(function () {
+                                    console.log("[KADIM][STATUS] Camouflage gone — gallery revealed");
+                                    return endedPayload;
                                 });
-                            }).then(function () {
-                                return self.hideOverlay();
-                            }).then(function () {
-                                return endedPayload;
+
                             });
 
-
-                        });
+                    });
 
                 })
                 .catch(function (error) {
@@ -426,6 +501,7 @@ Role    : Hero → Gallery intro overlay + video
 
             this.initialized = false;
             this.started = false;
+            this.firstPassComplete = false;
             this.config = null;
             this._configPromise = null;
             this.state = "DESTROYED";

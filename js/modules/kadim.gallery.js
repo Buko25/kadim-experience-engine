@@ -4,11 +4,13 @@
 KADIM EXPERIENCE ENGINE
 Module  : Gallery
 File    : kadim.gallery.js
-Version : 1.0.0-alpha
+Version : 1.1.0-alpha
 Status  : Development
 
-Listens : kadim:transition:ended  → start iframe Scene Launcher
-Emits   : kadim:gallery:loading / ready / entered / left
+Listens :
+  kadim:hero:near-end      → hidden preload
+  kadim:transition:start   → reveal under overlay (first pass)
+Emits   : kadim:gallery:loading / ready / entered / left / reentered
 
 ====================================================
 */
@@ -39,8 +41,14 @@ Emits   : kadim:gallery:loading / ready / entered / left
         initialized: false,
         started: false,
         _destroyed: false,
+        _nearEndBound: false,
+        _transitionStartBound: false,
         _transitionEndedBound: false,
+        _onNearEnd: null,
+        _onTransitionStart: null,
         _onTransitionEnded: null,
+        _nearEndUnsubscribe: null,
+        _transitionStartUnsubscribe: null,
         _transitionEndedUnsubscribe: null,
         _transitionPayload: null,
 
@@ -91,7 +99,7 @@ Emits   : kadim:gallery:loading / ready / entered / left
             }
 
             if (this.initialized) {
-                this.bindTransitionEndedListener();
+                this.bindListeners();
                 return true;
             }
 
@@ -99,7 +107,7 @@ Emits   : kadim:gallery:loading / ready / entered / left
 
             this.initialized = true;
             this.setState(this.sceneStates.INITIALIZED);
-            this.bindTransitionEndedListener();
+            this.bindListeners();
 
             if (
                 window.KadimGalleryController &&
@@ -118,8 +126,124 @@ Emits   : kadim:gallery:loading / ready / entered / left
 
         },
 
+        bindListeners() {
+
+            this.bindNearEndListener();
+            this.bindTransitionStartListener();
+            this.bindTransitionEndedListener();
+
+        },
+
+        bindNearEndListener() {
+
+            if (this._nearEndBound || this._destroyed) return;
+
+            this._onNearEnd = this.handleNearEnd.bind(this);
+
+            const eventName =
+                window.KadimConstants.Events.HERO_NEAR_END ||
+                "kadim:hero:near-end";
+
+            this._nearEndUnsubscribe = window.KadimEvents.on(eventName, this._onNearEnd);
+            this._nearEndBound = true;
+
+            console.log("[KADIM][GALLERY] Listening for", eventName);
+
+        },
+
+        bindTransitionStartListener() {
+
+            if (this._transitionStartBound || this._destroyed) return;
+
+            this._onTransitionStart = this.handleTransitionStart.bind(this);
+
+            const eventName =
+                window.KadimConstants.Events.TRANSITION_START ||
+                "kadim:transition:start";
+
+            this._transitionStartUnsubscribe = window.KadimEvents.on(
+                eventName,
+                this._onTransitionStart
+            );
+
+            this._transitionStartBound = true;
+
+            console.log("[KADIM][GALLERY] Listening for", eventName);
+
+        },
+
+        bindTransitionEndedListener() {
+
+            if (this._transitionEndedBound || this._destroyed) return;
+
+            this._onTransitionEnded = this.handleTransitionEnded.bind(this);
+
+            const eventName =
+                window.KadimConstants.Events.TRANSITION_ENDED ||
+                "kadim:transition:ended";
+
+            this._transitionEndedUnsubscribe = window.KadimEvents.on(
+                eventName,
+                this._onTransitionEnded
+            );
+
+            this._transitionEndedBound = true;
+
+            console.log("[KADIM][GALLERY] Listening for", eventName);
+
+        },
+
+        handleNearEnd(payload) {
+
+            if (this._destroyed) return;
+
+            console.log("[KADIM][STATUS] near-end — hidden PlayCanvas preload");
+
+            if (!this.initialized) {
+                this.initialize();
+            }
+
+            window.KadimGalleryController.ensureConfig()
+                .then(function (config) {
+                    return window.KadimGalleryController.preloadFrame(config);
+                })
+                .catch(function (error) {
+                    console.error("[KADIM][GALLERY] near-end preload failed", error);
+                });
+
+        },
+
+        handleTransitionStart(payload) {
+
+            if (this._destroyed) return;
+
+            console.log("[KADIM][STATUS] transition:start — gallery reveal under overlay");
+
+            if (!this.initialized) {
+                this.initialize();
+            }
+
+            this.start(payload || {});
+
+        },
+
+        handleTransitionEnded(payload) {
+
+            if (this._destroyed) return;
+
+            // Overlay fade gate — ensure started/entered if somehow missed start
+            if (!this.started) {
+                console.log("[KADIM][GALLERY] transition:ended fallback — starting reveal");
+                this.start(payload || {});
+                return;
+            }
+
+            console.log("[KADIM][STATUS] transition:ended — overlay fade in progress");
+
+        },
+
         /**
-         * Gallery iframe activation — only after Transition Engine ended.
+         * Reveal gallery under overlay (first pass) or ensure active.
          */
         start(payload) {
 
@@ -132,7 +256,7 @@ Emits   : kadim:gallery:loading / ready / entered / left
                 return true;
             }
 
-            console.log("[KADIM][GALLERY] Module Start (transition:ended)", payload || {});
+            console.log("[KADIM][GALLERY] Module Start (under overlay)", payload || {});
 
             this.started = true;
             this._transitionPayload = payload || null;
@@ -141,7 +265,7 @@ Emits   : kadim:gallery:loading / ready / entered / left
             window.KadimEvents.emit(
                 window.KadimConstants.Events.GALLERY_LOADING,
                 {
-                    source: "transition:ended",
+                    source: "transition:start",
                     transition: payload || null
                 }
             );
@@ -187,43 +311,19 @@ Emits   : kadim:gallery:loading / ready / entered / left
 
         },
 
-        bindTransitionEndedListener() {
-
-            if (this._transitionEndedBound || this._destroyed) return;
-
-            if (!this._onTransitionEnded) {
-                this._onTransitionEnded = this.handleTransitionEnded.bind(this);
-            }
-
-            const eventName =
-                window.KadimConstants.Events.TRANSITION_ENDED ||
-                "kadim:transition:ended";
-
-            this._transitionEndedUnsubscribe = window.KadimEvents.on(eventName, this._onTransitionEnded);
-
-            this._transitionEndedBound = true;
-
-            console.log("[KADIM][GALLERY] Listening for", eventName);
-
-        },
-
-        handleTransitionEnded(payload) {
-
-            if (this._destroyed) return;
-
-            console.log("[KADIM][GALLERY] transition:ended received — loading iframe");
-
-            if (!this.initialized) {
-                this.initialize();
-            }
-
-            this.start(payload || {});
-
-        },
-
         destroy() {
 
             console.log("[KADIM][GALLERY] Module Destroy");
+
+            if (this._nearEndUnsubscribe) {
+                this._nearEndUnsubscribe();
+                this._nearEndUnsubscribe = null;
+            }
+
+            if (this._transitionStartUnsubscribe) {
+                this._transitionStartUnsubscribe();
+                this._transitionStartUnsubscribe = null;
+            }
 
             if (this._transitionEndedUnsubscribe) {
                 this._transitionEndedUnsubscribe();
@@ -233,7 +333,11 @@ Emits   : kadim:gallery:loading / ready / entered / left
             this._destroyed = true;
             this.started = false;
             this.initialized = false;
+            this._nearEndBound = false;
+            this._transitionStartBound = false;
             this._transitionEndedBound = false;
+            this._onNearEnd = null;
+            this._onTransitionStart = null;
             this._onTransitionEnded = null;
             this._transitionPayload = null;
             this.setState(this.sceneStates.DESTROYED);

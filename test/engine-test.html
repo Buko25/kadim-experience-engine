@@ -30,20 +30,32 @@ body {
     overflow-x: hidden;
 }
 
-.kadim-scroll-track {
-    position: relative;
-    width: 100%;
-}
-
 #hero-stage,
 .kadim-sticky-hero {
-    position: sticky;
     top: 0;
+    left: 0;
     width: 100%;
     height: 100vh;
     overflow: hidden;
     background: #050505;
-    z-index: 2;
+    z-index: 90;
+}
+
+/* FirstPass only — Stacked uses sticky from kadim.gallery.transition.css */
+body:not(.kadim-stacked-mode) #hero-stage,
+body:not(.kadim-stacked-mode) .kadim-sticky-hero {
+    position: fixed;
+}
+
+.kadim-scroll-track {
+    position: relative;
+    width: 100%;
+    min-height: 700vh;
+}
+
+#scroll-track {
+    height: 700vh;
+    pointer-events: none;
 }
 
 #story-canvas {
@@ -117,7 +129,7 @@ body {
 }
 
 #scroll-track {
-    height: 600vh;
+    /* height set with .kadim-scroll-track above */
     pointer-events: none;
 }
 
@@ -145,6 +157,48 @@ body {
     width: 100%;
 }
 
+#wp-content-stub.kadim-lab-content {
+    position: relative;
+    z-index: 1;
+    padding: 48px 24px 120px;
+    background: linear-gradient(180deg, #12100e 0%, #0b0b0b 40%, #080808 100%);
+    color: #c9b08a;
+}
+
+.kadim-lab-block {
+    max-width: 720px;
+    margin: 0 auto 56px;
+    padding: 28px 24px;
+    border-top: 1px solid rgba(212, 184, 138, 0.18);
+}
+
+.kadim-lab-block h2 {
+    margin: 0 0 14px;
+    font-weight: normal;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-size: 13px;
+    color: #e6d3b0;
+}
+
+.kadim-lab-block p,
+.kadim-lab-block li {
+    margin: 0 0 12px;
+    line-height: 1.75;
+    font-size: 15px;
+    opacity: 0.88;
+}
+
+.kadim-lab-block ul {
+    margin: 8px 0 0;
+    padding-left: 1.2em;
+}
+
+.kadim-lab-footer {
+    margin-bottom: 0;
+    padding-bottom: 80px;
+}
+
 #lab-hint {
     position: fixed;
     top: 16px;
@@ -166,7 +220,7 @@ body {
 
 <body>
 
-<div id="lab-hint">Scroll veya sürükleyerek Hero → Galeri geçişini test edin</div>
+<div id="lab-hint">İlk: kamuflaj+FS · sonra yığın scroll (sticky hero↔galeri) · tık=yumuşak FS</div>
 
 <div class="kadim-scroll-track">
 
@@ -195,12 +249,53 @@ body {
 
 <div id="kadim-gallery-mount" data-kadim-test="gallery-shell"></div>
 
-<section id="wp-content-stub" aria-label="WordPress içerik alanı (lab)">
-    <h2>WordPress İçerik Bölümü</h2>
-    <p>
-        Galeri tam ekrandan çıktıktan sonra bu alana scroll ile devam edebilirsiniz.
-        Yukarı scroll ile galeriye tekrar girersiniz; ısrarlı yukarı scroll Hero'yu tersten oynatır.
-    </p>
+<section id="wp-content-stub" class="kadim-lab-content" aria-label="WordPress içerik alanı (lab)">
+
+    <article class="kadim-lab-block">
+        <h2>Bölüm 1 — Hikâye Devamı</h2>
+        <p>
+            Galeri tam ekrandan yumuşak çıkış yaptıktan sonra bu metin bloğuna ulaşırsınız.
+            Scroll ile aşağı inmeye devam ederek WordPress içerik akışını test edin.
+        </p>
+        <p>
+            Kadim muhabbetleri; geleneksel dokunuşun dijital uzayda yeniden yorumlanmasıdır.
+            Bu paragraf yalnızca lab test dolgusudur — üretimde tema içeriği gelir.
+        </p>
+    </article>
+
+    <article class="kadim-lab-block">
+        <h2>Bölüm 2 — Koleksiyon Notları</h2>
+        <p>
+            Yukarı scroll ettiğinizde galeri bölgesine yaklaşınca yumuşak tam ekran re-entry
+            beklenir (logo videosu olmadan). Bu bloğu geçerek mesafeyi ayarlayabilirsiniz.
+        </p>
+        <ul>
+            <li>Soft exit: galeri → inline</li>
+            <li>Soft re-enter: inline → fullscreen</li>
+            <li>İsrarlı yukarı: Hero reverse scrub</li>
+        </ul>
+    </article>
+
+    <article class="kadim-lab-block">
+        <h2>Bölüm 3 — Atölye / Sergin</h2>
+        <p>
+            Daha fazla dikey alan: scroll momentum ve wheel-intent eşiklerinin
+            rahatça test edilmesi için buraya kadar inin, sonra yukarı dönün.
+        </p>
+        <p>
+            Lorem kadim dolor sit amet — el yapımı desenler, ışık, hatıra ve mekân.
+            Üçüncü konteyner footer’a giden yolu uzatır.
+        </p>
+    </article>
+
+    <article class="kadim-lab-block kadim-lab-footer">
+        <h2>Footer — Lab Sonu</h2>
+        <p>
+            Sayfanın sonu. Buradan yalnızca yukarı scroll ile geri dönebilirsiniz.
+            Galeri → Hero reverse döngüsünü buradan başlatmak için yukarı ilerleyin.
+        </p>
+    </article>
+
 </section>
 
 <div id="scrub-panel">
@@ -210,11 +305,12 @@ body {
 
 <!--
   Boot order (lab):
-  Constants → Events → Core → Hero → Transition → Gallery → Audio → Bootstrap → Test Bed
+  Constants → Events → Core → Phase → Hero → Transition → Gallery → Audio → Bootstrap → Test Bed
 -->
 <script src="../js/core/kadim.constants.js"></script>
 <script src="../js/events/kadim.events.js"></script>
 <script src="../js/core/kadim.core.js"></script>
+<script src="../js/core/kadim.phase.js"></script>
 <script src="../js/controllers/kadim.hero.controller.js"></script>
 <script src="../js/modules/kadim.hero.js"></script>
 <script src="../js/controllers/kadim.transition.controller.js"></script>
@@ -289,11 +385,36 @@ body {
         }
     }
 
+    function progressFromScroll() {
+        if (hero.progressFromHeroScroll) {
+            return hero.progressFromHeroScroll();
+        }
+
+        var track = document.querySelector(".kadim-scroll-track");
+        if (!track) {
+            var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+            if (maxScroll <= 0) return 0;
+            return clamp01(window.scrollY / maxScroll);
+        }
+
+        var maxScroll = Math.max(1, track.offsetTop + track.offsetHeight - window.innerHeight);
+        return clamp01(window.scrollY / maxScroll);
+    }
+
+    function syncScrollToProgress(progress) {
+        var maxScroll = hero.getHeroScrollMax
+            ? hero.getHeroScrollMax()
+            : Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+
+        window.scrollTo(0, clamp01(progress) * maxScroll);
+    }
+
     function applyProgress(progress, fromScrub) {
         progress = clamp01(progress);
 
         if (fromScrub) {
             scrubLock = true;
+            syncScrollToProgress(progress);
         }
 
         hero.updateTimeline(progress);
@@ -306,15 +427,19 @@ body {
         }
     }
 
-    function progressFromScroll() {
-        var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-        if (maxScroll <= 0) return 0;
-        return clamp01(window.scrollY / maxScroll);
-    }
-
     function onScroll() {
         if (dragState.active || scrubLock) return;
         if (hero.isReverseScrubActive && hero.isReverseScrubActive()) return;
+        if (document.body && document.body.classList.contains("kadim-hero-reverse-active")) return;
+        // StackedLifecycle: hero scroll handler owns timeline; HUD still syncs
+        if (
+            (window.KadimPhase && window.KadimPhase.isStacked()) ||
+            (hero.isStackedLifecycle && hero.isStackedLifecycle())
+        ) {
+            var sp = progressFromScroll();
+            updateHud(sp);
+            return;
+        }
         if (hero.getState && hero.getState() === "FINISHED") return;
         applyProgress(progressFromScroll(), false);
     }
@@ -335,18 +460,30 @@ body {
         console.log("[KADIM][STATUS] Hero READY — scroll to experience end");
     });
 
+    events.on("kadim:hero:near-end", function (payload) {
+        console.log("[KADIM][STATUS] Hero NEAR-END — background preload", payload);
+    });
+
     events.on("kadim:hero:finished", function (payload) {
         updateHud(1);
+        if (labHint) {
+            labHint.textContent = "Son frame sabit — aşağı scroll ile geçiş";
+            labHint.style.display = "";
+        }
+        console.log("[KADIM][STATUS] Hero FINISHED — pinned", payload);
+    });
+
+    events.on("kadim:handoff:request", function (payload) {
         if (labHint) labHint.style.display = "none";
-        console.log("[KADIM][STATUS] Hero FINISHED", payload);
+        console.log("[KADIM][STATUS] HANDOFF REQUEST — camouflage", payload);
     });
 
     events.on("kadim:transition:start", function (payload) {
-        console.log("[KADIM][STATUS] Transition START (parallel preload)", payload);
+        console.log("[KADIM][STATUS] Transition START under cover", payload);
     });
 
     events.on("kadim:transition:ended", function (payload) {
-        console.log("[KADIM][STATUS] Transition ENDED", payload);
+        console.log("[KADIM][STATUS] Transition ENDED — fade camouflage", payload);
     });
 
     events.on("kadim:gallery:left", function (payload) {
@@ -381,6 +518,7 @@ body {
     });
 
     scrubRange.addEventListener("input", function () {
+        if (hero.isReverseScrubActive && hero.isReverseScrubActive()) return;
         var progress = Number(scrubRange.value) / 1000;
         applyProgress(progress, true);
     });

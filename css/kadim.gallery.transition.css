@@ -14,27 +14,91 @@ Active only after kadim:hero:finished → .is-visible classes.
 
 body.kadim-gallery-transition,
 body.kadim-gallery-scroll-lock,
-body.kadim-hero-finalizing {
+body.kadim-hero-finalizing,
+body.kadim-hero-pinned {
     overflow: hidden;
 }
 
+/*
+  v4: Hero session uses FIXED viewport so sticky cannot unstick
+  and leak gallery/WP content mid-story (~frame 296 bug).
+*/
 body.kadim-hero-active .kadim-sticky-hero,
-body.kadim-hero-active #hero-stage {
-    min-height: 100vh;
-    min-height: 100svh;
-}
-
+body.kadim-hero-active #hero-stage,
+body.kadim-hero-pinned .kadim-sticky-hero,
+body.kadim-hero-pinned #hero-stage,
 body.kadim-hero-finalizing .kadim-sticky-hero,
 body.kadim-hero-finalizing #hero-stage {
     position: fixed;
     inset: 0;
+    top: 0;
+    left: 0;
     width: 100vw;
     height: 100vh;
     height: 100svh;
+    min-height: 100vh;
     z-index: 90;
     transform: none !important;
     visibility: visible;
     opacity: 1;
+}
+
+/*
+  v6.5 Stacked mode (after first gallery exit):
+  sticky hero scrub in scroll track — gallery/WP stack below.
+  Gallery slides naturally; hero last frames appear when scrolling up into track.
+*/
+body.kadim-stacked-mode .kadim-sticky-hero,
+body.kadim-stacked-mode #hero-stage {
+    position: sticky !important;
+    top: 0 !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    /* Do not set inset — it overrides top and kills sticky pin (computed top became auto) */
+    width: 100% !important;
+    height: 100vh !important;
+    height: 100svh !important;
+    min-height: 100vh;
+    z-index: 5;
+    transform: none !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto;
+}
+
+body.kadim-stacked-mode .kadim-scroll-track {
+    position: relative;
+    width: 100%;
+    min-height: 700vh;
+}
+
+/*
+  FirstPass-only in-flow spacer while hero is position:fixed.
+  Neutralize in STACKED — parent min-height already supplies scrub distance.
+*/
+body.kadim-stacked-mode #scroll-track {
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+body.kadim-stacked-mode #kadim-gallery-mount,
+body.kadim-stacked-mode #wp-content-stub {
+    position: relative;
+    z-index: 1;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto;
+}
+
+body.kadim-stacked-mode {
+    overflow-x: hidden;
+    overflow-y: auto;
 }
 
 body.kadim-gallery-transition .kadim-sticky-hero,
@@ -46,6 +110,17 @@ body.kadim-gallery-transition #hero-stage {
     height: 100svh;
     z-index: 80;
     transform: none !important;
+}
+
+/* Below-the-fold content must not peek during hero session */
+body.kadim-hero-active #kadim-gallery-mount,
+body.kadim-hero-active #wp-content-stub,
+body.kadim-hero-pinned #kadim-gallery-mount,
+body.kadim-hero-pinned #wp-content-stub,
+body.kadim-gallery-transition #kadim-gallery-mount,
+body.kadim-gallery-transition #wp-content-stub {
+    visibility: hidden;
+    pointer-events: none;
 }
 
 /* -------------------------------------------------
@@ -256,13 +331,36 @@ body.kadim-gallery-ready .kadim-galeri-wrapper {
     visibility: visible;
     pointer-events: auto;
     transition:
-        width 0.7s ease,
-        height 0.7s ease,
-        margin 0.7s ease,
-        border-radius 0.7s ease,
-        transform 0.7s ease,
-        top 0.7s ease,
-        left 0.7s ease;
+        width 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        max-width 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        max-height 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        right 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        bottom 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        margin 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Exit morph: stay fixed, shrink to centered 16:9 card (no black void) */
+body.kadim-gallery-ready.kadim-gallery-exiting #kadimGaleriWrapper,
+body.kadim-gallery-ready.kadim-gallery-exiting .kadim-galeri-wrapper {
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: min(1200px, calc(100vw - 40px));
+    height: min(96vh, calc(min(1200px, 100vw - 40px) * 9 / 16));
+    max-width: 1200px;
+    max-height: 96vh;
+    aspect-ratio: 16 / 9;
+    margin: 0;
+    border-radius: 12px;
+    transform: translate(-50%, -50%);
+    z-index: 100;
 }
 
 body.kadim-gallery-entering #kadimGaleriWrapper,
@@ -270,17 +368,35 @@ body.kadim-gallery-entering .kadim-galeri-wrapper,
 body.kadim-gallery-exiting #kadimGaleriWrapper,
 body.kadim-gallery-exiting .kadim-galeri-wrapper {
     transition:
-        width 0.7s ease,
-        height 0.7s ease,
-        margin 0.7s ease,
-        border-radius 0.7s ease,
-        transform 0.7s ease,
-        top 0.7s ease,
-        left 0.7s ease;
+        width 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        max-width 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        max-height 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        right 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        bottom 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        margin 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-body.kadim-gallery-entering {
+body.kadim-gallery-entering,
+body.kadim-gallery-exiting {
     overflow: hidden;
+}
+
+/* Document slot while gallery is fixed — prevents layout collapse / black gap */
+.kadim-gallery-slot-spacer {
+    display: block;
+    width: 100%;
+    max-width: 1200px;
+    margin: 20px auto;
+    aspect-ratio: 16 / 9;
+    max-height: 96vh;
+    visibility: hidden;
+    pointer-events: none;
+    background: transparent;
 }
 
 body.kadim-gallery-released #kadimGaleriWrapper,
@@ -294,6 +410,9 @@ body.kadim-gallery-released .kadim-galeri-wrapper {
     border-radius: 12px;
     z-index: 1;
     transform: none;
+    inset: auto;
+    top: auto;
+    left: auto;
 }
 
 body.kadim-gallery-hidden #kadimGaleriWrapper,
@@ -301,6 +420,14 @@ body.kadim-gallery-hidden .kadim-galeri-wrapper {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
+}
+
+/* v6.3: post-first-pass handoffs — no opacity fade gaps */
+body.kadim-instant-handoff #kadimGaleriWrapper,
+body.kadim-instant-handoff .kadim-galeri-wrapper,
+body.kadim-instant-handoff #hero-stage,
+body.kadim-instant-handoff .kadim-sticky-hero {
+    transition: none !important;
 }
 
 body.kadim-hero-reverse-active #hero-stage,
@@ -312,6 +439,20 @@ body.kadim-hero-reverse-active .kadim-sticky-hero {
     z-index: 200;
     visibility: visible;
     opacity: 1;
+    transition: none;
+}
+
+/* During reverse, gallery stays under hero (covered) — never force black void */
+body.kadim-hero-reverse-active #kadimGaleriWrapper,
+body.kadim-hero-reverse-active .kadim-galeri-wrapper {
+    z-index: 1;
+    pointer-events: none;
+}
+
+/* Reverse scrub: freeze page; timeline driven only by wheel */
+body.kadim-hero-reverse-scroll-lock,
+body.kadim-hero-reverse-active {
+    overflow: hidden;
 }
 
 #wp-content-stub {
@@ -335,6 +476,54 @@ body.kadim-hero-reverse-active .kadim-sticky-hero {
     opacity: 0.85;
 }
 
+body.kadim-hero-pinned .kadim-sticky-hero,
+body.kadim-hero-pinned #hero-stage {
+    position: fixed;
+    inset: 0;
+    transform: none;
+}
+
+body.kadim-hero-under-camouflage #hero-stage,
+body.kadim-hero-under-camouflage .kadim-sticky-hero {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    /* Instant — only applied after camouflage already covers the viewport */
+    transition: none;
+}
+
+body.kadim-hero-sliding-out #hero-stage,
+body.kadim-hero-sliding-out .kadim-sticky-hero {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: none;
+}
+
+body.kadim-astra-menu-visible .main-header-bar,
+body.kadim-astra-menu-visible .site-header,
+body.kadim-astra-menu-visible .ast-primary-header-bar {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+body.kadim-hero-active:not(.kadim-astra-menu-visible) .main-header-bar,
+body.kadim-hero-active:not(.kadim-astra-menu-visible) .site-header,
+body.kadim-hero-active:not(.kadim-astra-menu-visible) .ast-primary-header-bar,
+body.kadim-gallery-transition .main-header-bar,
+body.kadim-gallery-transition .site-header,
+body.kadim-gallery-transition .ast-primary-header-bar,
+body.kadim-gallery-ready .main-header-bar,
+body.kadim-gallery-ready .site-header,
+body.kadim-gallery-ready .ast-primary-header-bar {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
 #hero-curtain {
     position: absolute;
     inset: 0;
@@ -343,6 +532,70 @@ body.kadim-hero-reverse-active .kadim-sticky-hero {
     background: #000;
     opacity: 0;
     transition: opacity 0.12s linear;
+}
+
+body.kadim-gallery-released #kadimFrame,
+body.kadim-gallery-released .kadim-galeri-wrapper #kadimFrame,
+#kadimFrame.kadim-frame-scroll-passthrough {
+    pointer-events: none !important;
+}
+
+body.kadim-gallery-ready:not(.kadim-gallery-released) #kadimFrame,
+body.kadim-gallery-ready:not(.kadim-gallery-released) .kadim-galeri-wrapper #kadimFrame {
+    pointer-events: auto !important;
+}
+
+/* v6: inline click-to-browse */
+body.kadim-gallery-released .kadim-galeri-wrapper.kadim-gallery-click-to-browse {
+    cursor: pointer;
+}
+
+/* Exit rail only when soft-exit armed (after 3s lock or browse re-entry) */
+.kadim-gallery-exit-rail {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 64px;
+    padding: 0 16px 10px;
+    box-sizing: border-box;
+    background: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0) 0%,
+        rgba(0, 0, 0, 0.72) 45%,
+        rgba(0, 0, 0, 0.92) 100%
+    );
+    color: #d4b88a;
+    cursor: pointer;
+    pointer-events: auto;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-size: 11px;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+.kadim-gallery-exit-rail span {
+    opacity: 0.95;
+}
+
+.kadim-gallery-exit-rail small {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    opacity: 0.65;
+    text-transform: none;
+}
+
+body.kadim-gallery-exit-armed.kadim-gallery-ready #kadimGaleriWrapper,
+body.kadim-gallery-exit-armed.kadim-gallery-ready .kadim-galeri-wrapper {
+    bottom: 64px;
+    height: calc(100vh - 64px);
+    max-height: calc(100vh - 64px);
 }
 
 @media (max-width: 768px) {

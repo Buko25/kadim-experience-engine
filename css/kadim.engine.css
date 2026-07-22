@@ -27,17 +27,20 @@ Reference: css/eski.css
 }
 
 body.kadim-gallery-transition,
-body.kadim-gallery-scroll-lock {
-    overflow: hidden;
+body.kadim-gallery-scroll-lock,
+body.kadim-hero-active,
+body.kadim-hero-pinned {
+    overflow-x: hidden;
 }
 
 .kadim-scroll-track {
     position: relative;
     width: 100%;
-    min-height: 600vh;
+    min-height: 700vh;
     background: transparent;
 }
 
+/* Fixed during hero session (see kadim.gallery.transition.css). Default sticky for idle. */
 .kadim-sticky-hero,
 #hero-stage {
     position: sticky;

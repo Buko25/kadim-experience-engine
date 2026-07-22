@@ -4,11 +4,11 @@
 KADIM EXPERIENCE ENGINE
 Module  : Transition
 File    : kadim.transition.js
-Version : 1.0.0-alpha
+Version : 1.2.0-alpha
 Status  : Development
 
-Listens : kadim:hero:finished
-Emits   : kadim:transition:start, kadim:transition:ended
+First pass : kadim:handoff:request (post-finish scroll)
+Re-entry   : kadim:hero:finished → soft gallery (no logo)
 
 ====================================================
 */
@@ -39,9 +39,15 @@ Emits   : kadim:transition:start, kadim:transition:ended
 
         _heroBound: false,
 
+        _handoffBound: false,
+
         _onHeroFinished: null,
 
+        _onHandoffRequest: null,
+
         _heroFinishedUnsubscribe: null,
+
+        _handoffUnsubscribe: null,
 
         state: "IDLE",
 
@@ -58,7 +64,7 @@ Emits   : kadim:transition:start, kadim:transition:ended
             }
 
             if (this.initialized) {
-                this.bindHeroFinishedListener();
+                this.bindListeners();
                 return true;
             }
 
@@ -69,7 +75,7 @@ Emits   : kadim:transition:start, kadim:transition:ended
                 window.KadimTransitionController.init();
             }
 
-            this.bindHeroFinishedListener();
+            this.bindListeners();
 
             console.log("[KADIM][TRANSITION] Module Initialize");
 
@@ -80,6 +86,34 @@ Emits   : kadim:transition:start, kadim:transition:ended
         init() {
 
             return this.initialize();
+
+        },
+
+        bindListeners() {
+
+            this.bindHandoffListener();
+            this.bindHeroFinishedListener();
+
+        },
+
+        bindHandoffListener() {
+
+            if (this._handoffBound || this._destroyed) return;
+
+            this._onHandoffRequest = this.handleHandoffRequest.bind(this);
+
+            const eventName =
+                window.KadimConstants.Events.HANDOFF_REQUEST ||
+                "kadim:handoff:request";
+
+            this._handoffUnsubscribe = window.KadimEvents.on(
+                eventName,
+                this._onHandoffRequest
+            );
+
+            this._handoffBound = true;
+
+            console.log("[KADIM][TRANSITION] Listening for", eventName);
 
         },
 
@@ -98,8 +132,43 @@ Emits   : kadim:transition:start, kadim:transition:ended
 
             console.log(
                 "[KADIM][TRANSITION] Listening for",
-                window.KadimConstants.Events.HERO_FINISHED
+                window.KadimConstants.Events.HERO_FINISHED,
+                "(re-entry only)"
             );
+
+        },
+
+        isFirstPassDone() {
+
+            const ctrl = window.KadimTransitionController;
+            const gallery = window.KadimGalleryController;
+
+            return !!(
+                (ctrl && ctrl.firstPassComplete) ||
+                (gallery && gallery._hasBootedOnce)
+            );
+
+        },
+
+        handleHandoffRequest(payload) {
+
+            if (this._destroyed) return;
+
+            if (window.KadimPhase && window.KadimPhase.isStacked()) {
+                return;
+            }
+
+            if (!this.initialized) {
+                this.initialize();
+            }
+
+            if (this.isFirstPassDone() || this.started) {
+                return;
+            }
+
+            console.log("[KADIM][STATUS] Handoff request — first-pass camouflage");
+
+            this.start(payload || {});
 
         },
 
@@ -107,13 +176,61 @@ Emits   : kadim:transition:start, kadim:transition:ended
 
             if (this._destroyed) return;
 
-            console.log("[KADIM][TRANSITION] hero:finished — starting transition");
+            if (window.KadimPhase && window.KadimPhase.isStacked()) {
+                return;
+            }
 
             if (!this.initialized) {
                 this.initialize();
             }
 
-            this.start(payload || {});
+            // First pass: pin only — handoff waits for post-finish scroll
+            if (!this.isFirstPassDone()) {
+                console.log("[KADIM][STATUS] Hero finished — pinned (await post-finish scroll)");
+                return;
+            }
+
+            console.log("[KADIM][STATUS] Hero finished re-entry — StackedLifecycle owns scroll");
+
+            if (
+                (window.KadimPhase && window.KadimPhase.isStacked()) ||
+                (window.KadimHero &&
+                    typeof window.KadimHero.isStackedLifecycle === "function" &&
+                    window.KadimHero.isStackedLifecycle())
+            ) {
+                return;
+            }
+
+            if (
+                window.KadimGalleryController &&
+                typeof window.KadimGalleryController.enterInlineFromHeroReentry === "function"
+            ) {
+                window.KadimGalleryController.enterInlineFromHeroReentry("hero-finished-reentry");
+            }
+
+        },
+
+        /**
+         * Unbind FirstPass handoff/pin listeners — Stacked does not use camouflage.
+         */
+        disposeFirstPassLifecycle() {
+
+            if (this._handoffUnsubscribe) {
+                this._handoffUnsubscribe();
+                this._handoffUnsubscribe = null;
+            }
+
+            if (this._heroFinishedUnsubscribe) {
+                this._heroFinishedUnsubscribe();
+                this._heroFinishedUnsubscribe = null;
+            }
+
+            this._handoffBound = false;
+            this._heroBound = false;
+            this.started = true;
+            this.state = "DISPOSED_FIRST_PASS";
+
+            console.log("[KADIM][STATUS] Transition FirstPassLifecycle disposed");
 
         },
 
@@ -121,7 +238,7 @@ Emits   : kadim:transition:start, kadim:transition:ended
 
             if (this._destroyed || !this.initialized) return false;
 
-            if (this.started) return true;
+            if (this.started || this.isFirstPassDone()) return true;
 
             this.started = true;
             this.state = "RUNNING";
@@ -154,11 +271,18 @@ Emits   : kadim:transition:start, kadim:transition:ended
                 this._heroFinishedUnsubscribe = null;
             }
 
+            if (this._handoffUnsubscribe) {
+                this._handoffUnsubscribe();
+                this._handoffUnsubscribe = null;
+            }
+
             this._destroyed = true;
             this.initialized = false;
             this.started = false;
             this._heroBound = false;
+            this._handoffBound = false;
             this._onHeroFinished = null;
+            this._onHandoffRequest = null;
             this.state = "DESTROYED";
 
             if (

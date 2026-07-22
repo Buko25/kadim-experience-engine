@@ -88,6 +88,14 @@ function kadim_engine_enqueue() {
         true
     );
 
+    wp_enqueue_script(
+        'kadim-phase',
+        $base . 'js/core/kadim.phase.js',
+        ['kadim-core', 'kadim-constants', 'kadim-events'],
+        '2.0.0',
+        true
+    );
+
     /*
     ====================================================
     BOOTSTRAP
@@ -97,7 +105,7 @@ function kadim_engine_enqueue() {
     wp_enqueue_script(
         'kadim-bootstrap',
         $base . 'js/core/kadim.bootstrap.js',
-        ['kadim-core'],
+        ['kadim-core', 'kadim-phase'],
         '1.0.0-alpha',
         true
     );

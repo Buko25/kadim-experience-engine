@@ -1,12 +1,43 @@
 # DECISION LOG
 
+## 2026-07-19
+
+021: Lifecycle split (Decision C) — Dual `_stackedMode` removed. `KadimPhase` (`js/core/kadim.phase.js`) is single source of truth: `FIRST_PASS` → `STACKED` via `enterStacked()` after gallery soft center exit. FirstPass dispose tears pin/reverse/handoff/camouflage listeners; Stacked arms sticky scroll only. Shared kernel (frames, render, gallery morph, PlayCanvas, shell) stays. Lab fixed/sticky conflict fixed (`body:not(.kadim-stacked-mode)`). Master: `docs/07_EXPERIENCE_SCENARIO.md` v7. Plan: `plans/plan.md`.
+
+021a: Stacked gallery→hero handoff — Black gap was FirstPass-only `#scroll-track` (lab `height: 700vh`) still active after sticky arm. Neutralize in `body.kadim-stacked-mode` with `height: 0` — no progress/lifecycle changes.
+
+## 2026-07-22
+
+020f: Stacked mode (v6.5) — After first gallery soft-exit, enable sticky native scroll stack. Hero scrub 0↔1 in track; past last frame gallery enters from below. Up from gallery = natural sticky reverse scrub. Disable overlay reverse / inline handoff while stacked. Soft FS morph retained. First-pass camouflage+FS unchanged. *(Superseded for architecture by 021; UX intent retained.)*
+
+020e: Soft gallery FS morph — Esc/rail/click exit shrinks fullscreen → centered 16:9 card (`kadim-gallery-exiting` + slot spacer prevents black layout collapse). Click-to-browse expands with FLIP. Document slot reserved while fixed. VIEWPORT_TRANSITION_MS 750.
+
+020d: Instant post-first-pass handoffs (v6.3). Keep first-load camouflage→FS. After boot: Hero→Gallery skips camouflage hide (no black); instant scrollTo gallery; Gallery→Hero paints last frame then covers without `gallery-hidden` opacity void; FS exit instant. Tests extended in `test/hero-reverse.spec.js`.
+
+020c: Hero reverse scrub v6.2 — Fix black-screen / frame-skip on gallery→hero. Inline up near hero always `preventDefault` (threshold 160) so page cannot enter dead camouflaged hero track. Reverse uses pinned scroll + wheel-clamped timeline (`REVERSE_SCRUB_MAX_STEP: 0.025`); no progress→scrollY mapping. Tests: `test/hero-reverse.spec.js`.
+
+020b: Gallery UX v6.1 — Auto-fullscreen only on first page load. After first pass, Hero→Gallery re-entry lands **inline** (`enterInlineFromHeroReentry`); fullscreen only via gallery click. Replaces `enterFullscreenSmooth("hero-*-reentry")` paths in hero/transition modules.
+
+020: Gallery UX v6 — Click-to-Enter Fullscreen. First enter: mandatory lock **3s** (`GALLERY_MANDATORY_LOCK_MS: 3000`), then soft-exit (rail/Esc/intent). After leave: scroll never auto-fullscreen; browse FS only on gallery wrapper click. Inline upward near hero → Hero reverse without FS. Master: `docs/07_EXPERIENCE_SCENARIO.md` v6. Supersedes Decision 019 exit-timing / auto re-enter.
+
+019: Gallery Exit UX v5 - *(Superseded by 020 for lock timing + click-to-browse; audio/iframe clickability still applies.)* Remove mandatory 10s gallery lock; soft-exit available immediately. Inline iframe must not capture wheel. Embedded PlayCanvas audio: fullscreen keeps iframe clickable; SesYonetici must not steal parent clicks.
+
+## 2026-07-19
+
+018c: Experience Scenario v4 - Hero viewport is FIXED during the story (not sticky). Progress maps only to the hero scroll-track so WP/gallery below cannot appear mid-story (~frame 296 leak). Background PlayCanvas preload starts at progress **0.70**. Last frame pins; camouflage (blur+logo+center instructions) opens on post-finish down-scroll; fade when video∧ready. Master: `docs/07_EXPERIENCE_SCENARIO.md`.
+
+018b: Experience Scenario v3 - Last frame PIN until post-finish down-scroll. *(Superseded by 018c for fixed viewport + 0.70 preload.)*
+
+018: Experience Scenario v2 (Master). *(Superseded by v3/v4.)*
+
+
 ## 2026-07-14
 
 015: Final Handoff Protocol - Hero does not emit `kadim:hero:finished` immediately at `progress >= 1`; it first confirms the last frame is loaded, drawn, and held for one RAF. During this gate the body receives `kadim-hero-finalizing` so Astra/WordPress header motion cannot move the Hero viewport.
 
-016: Overlay-First Gallery Reveal - Transition now emits `kadim:transition:ended` while the black overlay is still visible. Gallery prepares fullscreen and scroll lock underneath, then the overlay fades out. This prevents the live-site black gap / upward page jump before PlayCanvas appears.
+016: Overlay-First Gallery Reveal - Transition keeps the black overlay visible while Gallery prepares fullscreen underneath, then fades the overlay. (Superseded timing detail: iframe preload now begins at near-end per Decision 018; fade still waits for ready.)
 
-017: First Entry vs Re-entry - Gallery tracks whether the iframe has booted once. The first pass may use black/video/preload transition; later returns from Hero reverse use direct fullscreen Gallery re-entry without replaying the black transition.
+017: First Entry vs Re-entry - Gallery tracks whether the iframe has booted once. The first pass uses black/video transition; later returns from Hero reverse use direct fullscreen Gallery re-entry without replaying the black transition.
 
 ## 2026-07-13
 
@@ -24,8 +55,8 @@
 009: Gallery Test Injector — `js/test/gallery-test-bed.js` lab’de shell DOM’unu inject eder, `kadim:hero:finished` fireEvent ile Scene Launcher’ı doğrular.
 010: CSS ve Audio Stabilization tamamlandı — `kadim.gallery.transition.css` (blur/fade/16:9), intro `video.onended` → gallery reveal, `SesYonetici.js` `kadim:gallery:ready` öncesi ses engeli + gesture start. Gallery Engine: Production-Ready.
 011: Logic Migration — eski_proje sahne/animasyon mantığı Hero `storyConfig` (data-driven) + timeline sync’e taşındı. Gallery yalnızca shell registry tutar. `KadimEngine.pause()` gallery:ready sonrası. destroy() env/scene temizliği zorunlu.
-012: Gallery Sequence + Scroll Lock — Transition idle’da gizli. iframe `src` yalnızca wrapper reveal sonrası. Scroll lock galeride; wheel-intent/Escape ile release (`kadim:gallery:left`).
-013: Transition ↔ Gallery bridge — Transition Engine `kadim:transition:ended` emit eder; Gallery bu olayı dinleyerek iframe yükler. `hero:finished` artık doğrudan Gallery’yi başlatmaz.
+012: Gallery Sequence + Scroll Lock — Transition idle’da gizli. Scroll lock galeride; wheel-intent ile soft exit (`kadim:gallery:left`). *(iframe zamanlaması Decision 018 ile near-end preload’a taşındı.)*
+013: Transition ↔ Gallery bridge — `hero:finished` Transition’ı başlatır (first pass). Gallery iframe preload near-end’de; `transition:ended` overlay fade gate’idir, iframe tetikleyicisi değildir.
 
 ---
 ## English
@@ -40,5 +71,5 @@
 009: Gallery Test Injector — `js/test/gallery-test-bed.js` injects shell DOM in the lab and validates Scene Launcher via `kadim:hero:finished` fireEvent.
 010: CSS and Audio Stabilization complete — `kadim.gallery.transition.css` (blur/fade/16:9), intro `video.onended` → gallery reveal, `SesYonetici.js` blocks audio until `kadim:gallery:ready` then starts on user gesture. Gallery Engine: Production-Ready.
 011: Logic Migration — legacy scene/animation logic moved into Hero `storyConfig` (data-driven) + timeline sync. Gallery keeps shell registry only. `KadimEngine.pause()` after gallery:ready. destroy() must clear env/scene runtime.
-012: Gallery Sequence + Scroll Lock — Transition stays hidden until hero:finished. iframe `src` assigned only after wrapper reveal. Scroll lock while in gallery; release via wheel-intent/Escape (`kadim:gallery:left`).
-013: Transition ↔ Gallery bridge — Transition Engine emits `kadim:transition:ended`; Gallery listens and then loads the iframe. `hero:finished` no longer starts Gallery directly.
+012: Gallery Sequence + Scroll Lock — Transition stays hidden until first-pass start. Scroll lock in gallery; soft exit via wheel-intent (`kadim:gallery:left`). *(iframe timing moved to near-end preload per Decision 018.)*
+013: Transition ↔ Gallery bridge — `hero:finished` starts Transition (first pass only). Gallery iframe preloads at near-end; `transition:ended` is the overlay fade gate, not the iframe load trigger.

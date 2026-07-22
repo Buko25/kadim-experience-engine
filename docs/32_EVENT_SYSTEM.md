@@ -2,37 +2,38 @@
 
 ## TR
 
-Olaylar modüller arası iletişim içindir.
+Master: `07_EXPERIENCE_SCENARIO.md` **(v4)**
 
-Zincir:
+### First Pass
 
-`kadim:hero:finished`
-→ Transition (`kadim:transition:start` … `kadim:transition:ended`)
-→ Gallery (`kadim:gallery:loading` → `ready` → `entered`)
+```
+kadim:hero:near-end          (progress ≈ 0.70)
+  → Gallery.preloadFrame()     [arka plan]
 
-Hero handoff:
-- `kadim:hero:finished` → Transition Engine başlar
-- Payload: `{ previous, current, progress, frame, frameCount }`
+kadim:hero:finished
+  → PIN last frame             [overlay YOK; viewport fixed]
 
-Transition:
-- `kadim:transition:start`
-- `kadim:transition:ended` — Gallery iframe tetikleyicisi
-- `kadim:transition:end` — legacy alias (aynı anda emit)
+kadim:handoff:request
+  → post-finish aşağı scroll
+  → kamuflaj (blur + logo + ortada talimat)
 
-Gallery:
-- `kadim:gallery:loading`
-- `kadim:gallery:ready`
-- `kadim:gallery:entered`
-- `kadim:gallery:left`
+kadim:transition:start
+  → cover sonrası gizli swap
 
-Kurallar
+kadim:gallery:ready
+  → (cover hâlâ üstte)
 
-- Aynı olayı iki farklı isimle oluşturma (ended birincil; end yalnızca alias).
-- Event isimlerini değiştirme.
-- Yeni event ekleniyorsa dokümantasyonu güncelle.
+kadim:transition:ended
+  → camouflage fade → gallery:entered
+```
+
+### Kurallar
+- Hero aktifken alttaki içerik görünmez (fixed + scroll clamp).
+- Preload = **0.70**.
+- Görsel handoff = `handoff:request` (finished değil).
 
 ---
 
 ## EN
 
-Event chain: hero:finished → transition:ended → gallery iframe load.
+v4: fixed hero, progress from hero-track only, preload at 0.70, camouflage on post-finish scroll.

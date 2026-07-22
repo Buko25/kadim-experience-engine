@@ -81,8 +81,16 @@ Status  : Development
 		},
 
         /* ==========================================
-           ENGINE MODULES
+           EXPERIENCE PHASE (single source of truth)
         ========================================== */
+
+        ExperiencePhases: {
+
+            FIRST_PASS: "FIRST_PASS",
+
+            STACKED: "STACKED"
+
+        },
 
         Modules: {
 
@@ -122,7 +130,11 @@ Status  : Development
 
             HERO_STARTED: "kadim:hero:started",
 
+            HERO_NEAR_END: "kadim:hero:near-end",
+
             HERO_FINISHED: "kadim:hero:finished",
+
+            HANDOFF_REQUEST: "kadim:handoff:request",
 
             TRANSITION_START: "kadim:transition:start",
 
@@ -143,6 +155,8 @@ Status  : Development
             HERO_REVERSE_START: "kadim:hero:reverse:start",
 
             HERO_REVERSE_END: "kadim:hero:reverse:end",
+
+            EXPERIENCE_PHASE: "kadim:experience:phase",
 
             CONTENT_ENTERED: "kadim:content:entered",
 
@@ -176,18 +190,38 @@ Status  : Development
 
             SCROLL_LOCK_DELAY: 300,
 
-            /** Release hard lock; gallery stays fullscreen until scroll-down exit */
-            SCROLL_LOCK_AUTO_RELEASE_MS: 30000,
+            /** Hero progress — background PlayCanvas preload (earlier = warmer before logo ends) */
+            HERO_NEAR_END_PROGRESS: 0.55,
 
-            SCROLL_BRIDGE_DOWN_EXIT: 420,
+            /** After iframe load, wait for PlayCanvas boot inside frame */
+            PLAYCANVAS_SETTLE_MS: 5000,
+
+            /** After last-frame pin, down-scroll intent to open camouflage */
+            POST_FINISH_DOWN_THRESHOLD: 180,
+
+            /** First gallery enter — mandatory browse lock before soft-exit (v6) */
+            GALLERY_MANDATORY_LOCK_MS: 3000,
+
+            /** Kept for compat; first-entry soft-exit arms after mandatory lock */
+            SCROLL_LOCK_AUTO_RELEASE_MS: 3000,
+
+            SCROLL_BRIDGE_DOWN_EXIT: 280,
 
             SCROLL_BRIDGE_UP_ENTER: 420,
 
             SCROLL_BRIDGE_UP_HERO: 720,
 
+            /** Inline → Hero reverse: lower so page cannot scroll into black dead zone */
+            SCROLL_BRIDGE_UP_HERO_INLINE: 160,
+
+            /** Max timeline progress change per wheel event during reverse (~10 frames / 407) */
+            REVERSE_SCRUB_MAX_STEP: 0.025,
+
             SCROLL_BRIDGE_FOLLOW_MS: 1200,
 
-            VIEWPORT_TRANSITION_MS: 700
+            VIEWPORT_TRANSITION_MS: 750,
+
+            OVERLAY_FADE_MS: 1400
 
         }
 
@@ -197,6 +231,7 @@ Status  : Development
     Object.freeze(Constants.States);
     Object.freeze(Constants.Modules);
     Object.freeze(Constants.Events);
+    Object.freeze(Constants.ExperiencePhases);
     Object.freeze(Constants.Breakpoints);
     Object.freeze(Constants.Timing);
 

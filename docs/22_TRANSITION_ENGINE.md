@@ -3,26 +3,38 @@
 ## TR
 
 ### Amaç
-Hero → Gallery geçişini yönetir. Gallery iframe yüklemez.
+Hero → Gallery **ilk geçiş** overlay + logo videosunu yönetir.  
+PlayCanvas iframe yüklemez; preload Gallery’nin işidir.
 
-### Akış
-1. Dinler: `kadim:hero:finished`
-2. Overlay gösterir + intro video `play()`
-3. Emit: `kadim:transition:start`
-4. Video bitince overlay fade-out
-5. Emit: `kadim:transition:ended` (+ legacy `kadim:transition:end`)
+### First Pass akış (tek doğru sıra)
+1. Dinler: `kadim:hero:finished` (**yalnızca first pass**)
+2. Blur + siyah overlay gösterir
+3. `gallery.config.json` → `transitionVideo` (`assets/video/Logo_hareketli.mp4`) oynatır
+4. Emit: `kadim:transition:start`
+5. Aynı anda: Hero viewport’tan yukarı kayar; Gallery fullscreen overlay **altında** yerleşir
+6. Video `ended` **ve** iframe `ready` olunca overlay yavaş fade-out
+7. Emit: `kadim:transition:ended` (+ legacy `kadim:transition:end`)
+
+### Re-entry
+Hero reverse sonrası tekrar Gallery’ye dönüşte Transition **çalışmaz**  
+(logo + blur yok). Gallery doğrudan fullscreen viewport animasyonu yapar.
 
 ### Public API
 - initialize() / init()
-- start(payload?)
+- start(payload?) — first pass only
 - destroy()
 - getState()
 
-### Gallery bağı
-Gallery Engine yalnızca `kadim:transition:ended` sonrası iframe `src` atar.
+### Bağımlılıklar
+- Video path: `gallery.config.json.transitionVideo`
+- Overlay DOM: `#kadimTransition` / `#kadimIntroVideo` (`gallery-shell.html`)
+- Ready gate: Gallery iframe ready (preload near-end’de başlamış olmalı)
+
+### Master spec
+Ayrıntılar: `07_EXPERIENCE_SCENARIO.md`
 
 ---
 
 ## EN
 
-Transition Engine owns the intro overlay/video between Hero and Gallery. It emits `kadim:transition:ended` when complete so Gallery can safely start iframe loading.
+Transition owns the first-pass blur/logo overlay only. It does not load the iframe. Overlay fades only after video end AND iframe ready. Re-entry skips Transition entirely.
