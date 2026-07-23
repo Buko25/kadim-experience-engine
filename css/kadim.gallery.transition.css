@@ -545,12 +545,93 @@ body.kadim-gallery-ready:not(.kadim-gallery-released) .kadim-galeri-wrapper #kad
     pointer-events: auto !important;
 }
 
-/* v6: inline click-to-browse */
+/* v6: inline click-to-browse — Return Experience affordance (clarity only) */
 body.kadim-gallery-released .kadim-galeri-wrapper.kadim-gallery-click-to-browse {
     cursor: pointer;
 }
 
-/* Exit rail only when soft-exit armed (after 3s lock or browse re-entry) */
+body.kadim-stacked-mode.kadim-gallery-released .kadim-galeri-wrapper.kadim-gallery-click-to-browse {
+    transition:
+        opacity 0.75s ease,
+        visibility 0.75s ease,
+        box-shadow 0.45s ease,
+        outline-color 0.45s ease;
+    outline: 1px solid transparent;
+    outline-offset: 0;
+}
+
+body.kadim-stacked-mode.kadim-gallery-released .kadim-galeri-wrapper.kadim-gallery-click-to-browse:hover {
+    box-shadow:
+        0 0 0 1px rgba(212, 184, 138, 0.42),
+        0 18px 48px rgba(0, 0, 0, 0.55);
+    outline-color: rgba(212, 184, 138, 0.35);
+}
+
+body.kadim-stacked-mode.kadim-gallery-released .kadim-galeri-wrapper.kadim-gallery-click-to-browse::after {
+    content: "Tam ekran";
+    position: absolute;
+    right: 14px;
+    bottom: 12px;
+    z-index: 4;
+    padding: 6px 10px;
+    border: 1px solid rgba(212, 184, 138, 0.35);
+    border-radius: 2px;
+    background: rgba(8, 8, 8, 0.72);
+    color: #d4b88a;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    pointer-events: none;
+    opacity: 0.72;
+    transition: opacity 0.35s ease;
+}
+
+body.kadim-stacked-mode.kadim-gallery-released .kadim-galeri-wrapper.kadim-gallery-click-to-browse:hover::after {
+    opacity: 1;
+}
+
+/* First Experience — Observation Time cue (no spinner / countdown / progress) */
+.kadim-gallery-observe-cue {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 119;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 64px;
+    padding: 0 16px 10px;
+    box-sizing: border-box;
+    background: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0) 0%,
+        rgba(0, 0, 0, 0.55) 40%,
+        rgba(0, 0, 0, 0.82) 100%
+    );
+    color: #d4b88a;
+    pointer-events: none;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-size: 11px;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+.kadim-gallery-observe-cue span {
+    opacity: 0.92;
+}
+
+.kadim-gallery-observe-cue small {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    opacity: 0.62;
+    text-transform: none;
+}
+
+/* Soft Exit strip — primary leave surface after Observation Time */
 .kadim-gallery-exit-rail {
     position: fixed;
     left: 0;

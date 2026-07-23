@@ -199,7 +199,7 @@ Status  : Development
             /** After last-frame pin, down-scroll intent to open camouflage */
             POST_FINISH_DOWN_THRESHOLD: 180,
 
-            /** First gallery enter — mandatory browse lock before soft-exit (v6) */
+            /** First Experience — Observation Time before Soft Exit arms (Manifest) */
             GALLERY_MANDATORY_LOCK_MS: 3000,
 
             SCROLL_BRIDGE_DOWN_EXIT: 280,

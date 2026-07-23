@@ -165,7 +165,7 @@ console.log("\n[QA] Resize behavior");
 console.log("\n[QA] Master scenario doc alignment");
 
 (function () {
-    assert(scenario.indexOf("v7.0") !== -1, "scenario doc is v7.0");
+    assert(/v7\.[01]/.test(scenario), "scenario doc is v7.x");
     assert(scenario.indexOf("KadimPhase.enterStacked") !== -1, "scenario mentions enterStacked");
     assert(/Stacked|STACKED/.test(scenario), "scenario Stacked section");
     assert(scenario.indexOf("enterHeroReverse") !== -1, "scenario lists reverse as disposed in stacked");

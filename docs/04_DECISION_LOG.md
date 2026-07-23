@@ -2,6 +2,10 @@
 
 ## 2026-07-23
 
+024a: v7.1 Phase B Experience Clarity — Perception-only polish under Manifest. (1) Observation Time cue during First Experience 3s window (no spinner/countdown/progress; lock ms unchanged). (2) Soft Exit rail copy: strip primary, Esc secondary. (3) Return Experience CSS hover glow + “Tam ekran” ::after chip (no buttons). (4) Lab copy aligned (no auto-FS / reverse / loading promises). Shell microcopy deferred (gallery-shell Freeze). No threshold/timing/lifecycle/reverse/scroll changes. Plan: `docs/UX_PLAN_v71.md`. Gate: lab suites green.
+
+024: UX Manifest Integration (v7.1 Phase A) — `docs/09_UX_MANIFESTO.md` is the highest-level UX contract: **First Experience** / **Return Experience**. Core principles + prohibitions (First not shortened; Return not forced into First; reverse only by product decision; tech must not break UX). Scenario (`07`) is the mechanical implementation; on UX intent conflict Manifest wins. Docs aligned (Index, Vision, Philosophy, Scenario, State Machine, Status, Roadmap). **No source/lifecycle/architecture changes.** Next: v7.1 Phase B beautify under Manifest.
+
 023b: Cleanup Wave 1 (SAFE) — Removed unused aliases (`enableStackedMode`, `isStackedMode`, `slideOutForGallery`), unused `SCROLL_LOCK_AUTO_RELEASE_MS`, and empty directory `index.html` stubs. No FirstPass/Stacked/reverse/scroll-bridge/CSS changes. Regression: hero-reverse 30/30, lab-qa-v702 69/69, lab-smoke 9/9. Report: `docs/CLEANUP_REPORT_v703.md`. Next: **v7.1 UX** (VERIFY bucket deferred).
 
 023: Release train locked — `v7.0.2 QA → v7.0.3 Cleanup → v7.1 UX → v7.2 Responsive → v7.3 Performance → v8 WordPress → v9 Release`. WordPress staging deferred to **v8** (not immediate next). Next sprint = **v7.0.3 Cleanup** (Plan Faz 5 budama; Architecture Freeze). Master: `docs/05_PROJECT_STATUS.md`, `docs/06_COMPLETION_ROADMAP.md`.

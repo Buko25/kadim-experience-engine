@@ -2,45 +2,50 @@
 
 Date: 2026-07-23
 
-Goal: ship production WordPress release without breaking Architecture Freeze.
+Goal: ship production WordPress release without breaking Architecture Freeze **or** the UX Manifest (`09_UX_MANIFESTO.md`).
 
 ## Release train (master)
 
 | Version | Focus | Status |
 |---------|--------|--------|
 | **v7.0.2** | Lab QA | ✅ PASS |
-| **v7.0.3** | Cleanup (Plan Faz 5 budama) | ✅ Wave 1 SAFE done |
-| **v7.1** | UX polish (Scenario v7 feel) | ← NEXT |
+| **v7.0.3** | Cleanup Wave 1 (SAFE) | ✅ done |
+| **v7.1** | UX — Phase A Manifest → Phase B Clarity | ✅ A · ✅ B (024a) |
 | **v7.2** | Responsive | Pending |
-| **v7.3** | Performance | Pending |
+| **v7.3** | Performance *(must not break UX contract)* | Pending |
 | **v8** | WordPress staging / theme host | Pending |
 | **v9** | Release sign-off | Pending |
 
-WordPress entegrasyonu **v8**’e kaydırıldı (eski Phase 4 “Next” burada geçerli değil).
+---
+
+## v7.1 — UX (under Manifest)
+
+**Phase A — Manifest Integration (docs only)** ✅  
+- `09_UX_MANIFESTO.md` = highest UX contract  
+- Align Vision / Philosophy / Scenario / State / Index / Status  
+- Decision **024**
+
+**Phase B — Beautify running experience** (code OK; lifecycle frozen)  
+- Feedback during 3s observation (do **not** shorten)  
+- Honest exit affordances (rail / Esc)  
+- Click-to-FS discoverability on Return  
+- Lab copy = First / Return (no auto-FS / no reverse promises)  
+- Gate: existing lab suites stay green  
+
+**Out of v7.1:** reverse removal, CSS foundation merge, WP, Architecture Freeze breaks.
 
 ---
 
-## v7.0.3 — Cleanup (scope)
+## v7.0.3 — Cleanup (closed)
 
-- Remove / quarantine Stacked’te ölü FirstPass reverse paths (`enterHeroReverse` early-return ormanı)
-- Simplify `handleScrollBridge` (stacked: FS soft-exit only)
-- Drop deprecated aliases where safe (`enableStackedMode` thin alias review)
-- Keep SharedKernel + soft FS morph + `KadimPhase` ownership
-- **Do not** touch gallery-shell, PlayCanvas, or lifecycle split architecture
-- Exit: Lab QA suites still green; Decision Log entry
+Wave 1 SAFE removals complete. VERIFY bucket deferred; reverse removal only via product decision (Manifest §3).
 
 ---
 
 ## Historical phases (pre–release-train)
 
-### Phase 1 - Production Stabilization
-Status: Completed for code pass; live retest in **v8**
-
-### Phase 2 - Hero Final QA
-Status: **Completed** (v7.0.2)
-
-### Phase 3 - Transition / Gallery Regression
-Status: Lab contracts PASS (v7.0.2); headed polish in **v7.1** / WP proof in **v8**
-
-### Phase 4 - WordPress Staging → now **v8**
-### Phase 5 - Sign-off → now **v9**
+### Phase 1 - Production Stabilization → live retest in **v8**
+### Phase 2 - Hero Final QA → ✅ v7.0.2
+### Phase 3 - Transition / Gallery → lab ✅; headed polish **v7.1 B**; WP **v8**
+### Phase 4 - WordPress → **v8**
+### Phase 5 - Sign-off → **v9**

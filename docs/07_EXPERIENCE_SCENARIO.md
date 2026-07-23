@@ -1,30 +1,37 @@
-# EXPERIENCE SCENARIO — Master Spec (v7.0)
+# EXPERIENCE SCENARIO — Master Spec (v7.1)
 
-**Durum:** Lifecycle split — FirstPass dispose → Stacked sticky (2026-07-19)  
-**Öncelik:** Bu belge handoff/scroll konusunda diğer tüm MD’lerden üstündür.
+**Durum:** Lifecycle split — FirstPass dispose → Stacked sticky  
+**UX authority:** `09_UX_MANIFESTO.md` (Decision 024) — this file is the **mechanical implementation** of First / Return Experience  
+**Öncelik:** Handoff/scroll *mekanik* detayında diğer teknik MD’lerden üstündür; UX *niyeti* çelişkisinde Manifest kazanır.
 
 ---
 
 ## 1. Tek cümlelik hedef
 
-**İlk yükleme:** kamuflaj → fullscreen Gallery (3sn kilit) → soft exit.  
-**Sonrası:** sayfa **yığın** — sticky Hero scrub 0↔1, sonra Gallery/WP normal akış.  
-Gallery tık/Esc: yumuşak FS morph.
+**First Experience:** kamuflaj → fullscreen Gallery (3sn gözlem) → soft exit.  
+**Return Experience:** sayfa **yığın** — sticky Hero scrub 0↔1, sonra Gallery/WP normal akış.  
+Gallery tık/Esc: yumuşak FS morph (Return’de FS yalnız kullanıcı isteğiyle).
 
 ---
 
-## 2. First Pass (korunur)
+## 2. First Experience → FirstPass (korunur)
+
+Manifest: hikâye + davet + sinematik giriş; kısaltılamaz.
 
 ```
-0.55 preload → pin → kamuflaj → fade → FS Gallery → 3s lock → soft center exit
+0.55 preload → pin → kamuflaj → fade → FS Gallery → 3s observation → soft center exit
 → KadimPhase.enterStacked()
 → disposeFirstPassLifecycle (Hero / Transition / Gallery)
 → armStackedLifecycle (Hero / Gallery)
 ```
 
+Bu bir yükleme ekranı değil; **giriş sekansı**dır. PlayCanvas splash görünmez.
+
 ---
 
-## 3. Stacked (2. ve sonraki)
+## 3. Return Experience → Stacked (2. ve sonraki)
+
+Manifest: bekletme yok; hızlı erişim; normal web akışı; kontrol kullanıcıda.
 
 | Scroll | Davranış |
 |--------|----------|
@@ -34,13 +41,15 @@ Gallery tık/Esc: yumuşak FS morph.
 | Gallery tık | Yumuşak FS; Esc/şerit → yumuşak küçülme (merkez) |
 | FS iken yukarı | Soft exit → stacked scroll (overlay reverse YOK) |
 
+Stacked davranışı FirstPass’e dönüştürülemez (otomatik kamuflaj/FS yok).
+
 ---
 
-## 4. Kapatılan (Stacked iken — dispose)
+## 4. Kapatılan (Return / Stacked iken — dispose)
 
-- `enterHeroReverse` / reverse overlay
-- `enterInlineFromHeroReentry` handoff
-- Post-finish pin kilidi
+- `enterHeroReverse` / reverse overlay *(kaldırma yalnız ürün kararı — Manifest §3)*  
+- `enterInlineFromHeroReentry` handoff  
+- Post-finish pin kilidi  
 - Camouflage / handoff listeners (Transition FirstPass)
 
 ---
@@ -49,6 +58,7 @@ Gallery tık/Esc: yumuşak FS morph.
 
 ```
 node test/hero-reverse.spec.js
+node test/lab-qa-v702.spec.js
 ```
 
 Lab: ilk geçiş FS → çık → yukarı/aşağı yığın scrub; tık FS morph. Lab CSS: `position:fixed` yalnız `body:not(.kadim-stacked-mode)`.

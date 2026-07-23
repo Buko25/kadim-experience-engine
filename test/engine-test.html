@@ -220,7 +220,7 @@ body:not(.kadim-stacked-mode) .kadim-sticky-hero {
 
 <body>
 
-<div id="lab-hint">İlk: kamuflaj+FS · sonra yığın scroll (sticky hero↔galeri) · tık=yumuşak FS</div>
+<div id="lab-hint">First Experience → Soft Exit → Return (Stacked) · tık = Tam ekran</div>
 
 <div class="kadim-scroll-track">
 
@@ -252,10 +252,10 @@ body:not(.kadim-stacked-mode) .kadim-sticky-hero {
 <section id="wp-content-stub" class="kadim-lab-content" aria-label="WordPress içerik alanı (lab)">
 
     <article class="kadim-lab-block">
-        <h2>Bölüm 1 — Hikâye Devamı</h2>
+        <h2>Bölüm 1 — Soft Exit sonrası</h2>
         <p>
-            Galeri tam ekrandan yumuşak çıkış yaptıktan sonra bu metin bloğuna ulaşırsınız.
-            Scroll ile aşağı inmeye devam ederek WordPress içerik akışını test edin.
+            First Experience Soft Exit’ten sonra bu metin bloğuna ulaşırsınız.
+            Return Experience: Stacked Gallery + WordPress akışı. Scroll ile devam edin.
         </p>
         <p>
             Kadim muhabbetleri; geleneksel dokunuşun dijital uzayda yeniden yorumlanmasıdır.
@@ -264,15 +264,16 @@ body:not(.kadim-stacked-mode) .kadim-sticky-hero {
     </article>
 
     <article class="kadim-lab-block">
-        <h2>Bölüm 2 — Koleksiyon Notları</h2>
+        <h2>Bölüm 2 — Return Experience</h2>
         <p>
-            Yukarı scroll ettiğinizde galeri bölgesine yaklaşınca yumuşak tam ekran re-entry
-            beklenir (logo videosu olmadan). Bu bloğu geçerek mesafeyi ayarlayabilirsiniz.
+            Soft Exit sonrası sayfa Stacked Gallery akışındadır. Galeri kartına
+            <strong>tıklayınca</strong> yumuşak Tam ekran açılır (otomatik FS yok).
+            Logo / kamuflaj sekansı yeniden oynamaz.
         </p>
         <ul>
-            <li>Soft exit: galeri → inline</li>
-            <li>Soft re-enter: inline → fullscreen</li>
-            <li>İsrarlı yukarı: Hero reverse scrub</li>
+            <li>Soft Exit: Tam ekran → merkez inline</li>
+            <li>Return: tık = Tam ekran (soft morph)</li>
+            <li>Sticky Hero scrub: yığın içinde 0↔last</li>
         </ul>
     </article>
 
@@ -291,8 +292,8 @@ body:not(.kadim-stacked-mode) .kadim-sticky-hero {
     <article class="kadim-lab-block kadim-lab-footer">
         <h2>Footer — Lab Sonu</h2>
         <p>
-            Sayfanın sonu. Buradan yalnızca yukarı scroll ile geri dönebilirsiniz.
-            Galeri → Hero reverse döngüsünü buradan başlatmak için yukarı ilerleyin.
+            Sayfanın sonu. Yukarı scroll ile Stacked Gallery ve sticky Hero scrub’a dönersiniz.
+            Return Experience’te overlay reverse yoktur; Tam ekran yalnız galeri tıkıyladır.
         </p>
     </article>
 
@@ -467,7 +468,7 @@ body:not(.kadim-stacked-mode) .kadim-sticky-hero {
     events.on("kadim:hero:finished", function (payload) {
         updateHud(1);
         if (labHint) {
-            labHint.textContent = "Son frame sabit — aşağı scroll ile geçiş";
+            labHint.textContent = "First Experience — son frame sabit · aşağı = kamuflaj girişi";
             labHint.style.display = "";
         }
         console.log("[KADIM][STATUS] Hero FINISHED — pinned", payload);

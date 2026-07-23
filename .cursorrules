@@ -8,37 +8,42 @@
 ## 2. Geliştirme Kuralları
 - ES Modules standartlarına sadık kal.
 - Global değişken kullanma.
-- Kod yazarken her zaman `@05_PROJECT_STATUS.md` ve `@04_DECISION_LOG.md` dosyalarını kontrol et.
+- Kod yazarken her zaman `@05_PROJECT_STATUS.md`, `@04_DECISION_LOG.md` ve UX işinde `@09_UX_MANIFESTO.md` dosyalarını kontrol et.
 - Her modül tesliminde @34_TESTING_GUIDE.md kurallarına göre test edilebilirlik (loglar ve getState) ekle.
 
-## 3. Gallery Modülü Entegrasyonu
+## 3. UX + Gallery Entegrasyonu
+- **UX sözleşmesi:** `@09_UX_MANIFESTO.md` — en üst UX kaynağı (First Experience / Return Experience).
+- **Mekanik senaryo:** `@07_EXPERIENCE_SCENARIO.md` — Manifest’in handoff/scroll uygulaması; teknik detayda diğer modül MD’lerinden üstün. UX *niyeti* çelişkisinde Manifest kazanır.
 - @gallery-shell.html: Gallery'nin DOM yapısıdır. Değiştirilemez.
 - @gallery.config.json: Konfigürasyon kaynağıdır. Hard-coded linkler kullanma, bu dosyayı referans al.
-- Master senaryo: @07_EXPERIENCE_SCENARIO.md (handoff/scroll için diğer MD'lerden üstün).
-- Near-end: PlayCanvas gizli preload. First pass: blur + Logo_hareketli. Re-entry: logo yok.
+- Near-end: PlayCanvas gizli preload. First Experience: blur + Logo_hareketli. Return: logo yok; FS yalnız tık.
 - Scene Launcher: Gallery Engine, iFrame başlatıcı (launcher) olarak çalışır.
+- Yasak: First Experience kısaltmak; Return’ü First’e zorlamak; PlayCanvas splash göstermek.
 
 ## 4. AI Davranış Kuralları
-- Tahmin etme; bilgiyi dokümanlardan al. Handoff çelişkisinde `07_EXPERIENCE_SCENARIO.md` kazanır.
+- Tahmin etme; bilgiyi dokümanlardan al.
+- UX niyeti: `09_UX_MANIFESTO.md`. Handoff/scroll mekanik: `07_EXPERIENCE_SCENARIO.md`.
 - Her kod tesliminden sonra PROJECT_STATUS.md'yi güncelle.
 - Bir modülü test edip tamamlamadan diğerine geçme.
+- v7.1+: çalışan deneyimi güzelleştir; yeniden yazma.
 
-# KADIM FINAL SYNC - MASTER PLAN (Scenario v2)
+# KADIM FINAL SYNC — Manifest → Scenario v7
 
-## 1. First Pass Handoff
+## 1. First Experience (`FIRST_PASS`)
 - Near-end preload → hero:finished → blur + `assets/video/Logo_hareketli.mp4`
 - Hero slide-out + Gallery fullscreen under overlay
 - Overlay fade only when video ended AND iframe ready (PlayCanvas logo asla görünmez)
+- 3s observation lock → soft center exit → `KadimPhase.enterStacked()`
 
-## 2. Bidirectional Scroll
-- Zorunlu gallery lock → ısrarlı aşağı → soft exit → WP/footer
-- Yukarı → soft fullscreen (logo yok)
-- İsrarlı yukarı → Hero reverse → Astra menü (frame başı)
+## 2. Return Experience (`STACKED`)
+- Sticky hero scrub 0↔1 → gallery/WP stack
+- FS yalnız kullanıcı tıkı + soft morph; Esc/şerit soft exit
+- Otomatik FS yok; overlay reverse yok
 
 ## 3. Global State
-- Hero reverse için destroy edilmez (FINISHED ↔ PLAYING)
+- `KadimPhase` tek phase sahibi (FIRST_PASS → STACKED)
 - `kadim:gallery:ready` sonrası engine PAUSED (gallery aktifken)
 
 ## 4. Test Bed
-- `engine-test.html` — yalnızca `[KADIM][STATUS]` logları
-- E2E: First pass + down exit + up re-enter + reverse
+- `engine-test.html` — `[KADIM][STATUS]` logları
+- E2E: First Experience → soft exit → stacked scrub → click FS → soft exit

@@ -120,6 +120,8 @@ Sequence:
 
         _exitRailWheelHandler: null,
 
+        _observeCue: null,
+
         _exitKeyHandler: null,
 
         _inlineClickBound: false,
@@ -508,6 +510,7 @@ Sequence:
             this._firstEntryLockActive = false;
             this._mandatoryLockUntil = 0;
 
+            this.removeObservationCue();
             this.mountExitRail();
             this.bindExitHotkeys();
 
@@ -541,7 +544,7 @@ Sequence:
 
             // First-entry lock already counting — do not reset
             if (this._firstEntryLockActive && this._autoReleaseTimer !== null) {
-                console.log("[KADIM][STATUS] Gallery mandatory lock still active");
+                console.log("[KADIM][STATUS] Gallery Observation Time still active");
                 return;
             }
 
@@ -555,7 +558,7 @@ Sequence:
             this._firstEntryLockActive = true;
             this._mandatoryLockUntil = Date.now() + mandatoryMs;
 
-            // Hide rail / Esc during lock
+            // Hide Soft Exit rail / Esc during Observation Time (timing unchanged)
             if (this._exitRail) {
                 this._exitRail.remove();
                 this._exitRail = null;
@@ -566,6 +569,8 @@ Sequence:
             if (document.body) {
                 document.body.classList.remove("kadim-gallery-exit-armed");
             }
+
+            this.mountObservationCue();
 
             const self = this;
 
@@ -580,11 +585,11 @@ Sequence:
                     self.armSoftExit();
                 }
 
-                console.log("[KADIM][STATUS] Gallery mandatory lock ended");
+                console.log("[KADIM][STATUS] Gallery Observation Time ended");
 
             }, mandatoryMs);
 
-            console.log("[KADIM][STATUS] Gallery mandatory lock", mandatoryMs + "ms");
+            console.log("[KADIM][STATUS] Gallery Observation Time", mandatoryMs + "ms");
 
         },
 
@@ -805,12 +810,56 @@ Sequence:
         },
 
         /**
-         * Cross-origin iframe steals wheel — bottom rail is the reliable exit surface.
-         * Esc is bound separately (bindExitHotkeys); works when focus is not inside iframe.
+         * First Experience — Observation Time cue (clarity only).
+         * No spinner / countdown / progress. Timing unchanged.
+         */
+        mountObservationCue() {
+
+            if (this.viewportMode !== "fullscreen") return;
+            if (this._observeCue) return;
+
+            const cue = document.createElement("div");
+            cue.id = "kadimGalleryObserveCue";
+            cue.className = "kadim-gallery-observe-cue";
+            cue.setAttribute("role", "status");
+            cue.setAttribute("aria-live", "polite");
+            cue.innerHTML =
+                "<span>Galeri hazır — First Experience</span>" +
+                "<small>Gözlem anı · Soft Exit birazdan açılır</small>";
+
+            document.body.appendChild(cue);
+            this._observeCue = cue;
+
+            if (document.body) {
+                document.body.classList.add("kadim-gallery-observing");
+            }
+
+            console.log("[KADIM][STATUS] Gallery Observation Time cue");
+
+        },
+
+        removeObservationCue() {
+
+            if (this._observeCue) {
+                this._observeCue.remove();
+                this._observeCue = null;
+            }
+
+            if (document.body) {
+                document.body.classList.remove("kadim-gallery-observing");
+            }
+
+        },
+
+        /**
+         * Soft Exit strip — primary leave surface (wheel/click).
+         * Esc is secondary; cross-origin iframe may steal keyboard focus.
          */
         mountExitRail() {
 
             if (this.viewportMode !== "fullscreen") return;
+
+            this.removeObservationCue();
 
             if (this._exitRail) {
                 if (document.body) {
@@ -824,9 +873,10 @@ Sequence:
             rail.className = "kadim-gallery-exit-rail";
             rail.setAttribute("role", "button");
             rail.setAttribute("tabindex", "0");
+            rail.setAttribute("aria-label", "Soft Exit — şeridi kullanın");
             rail.innerHTML =
-                "<span>Aşağı kaydırarak devam edin</span>" +
-                "<small>veya Esc / tıkla</small>";
+                "<span>Soft Exit — bu şeridi kullanın</span>" +
+                "<small>Aşağı kaydırın veya tıklayın · Esc ikincil</small>";
 
             const self = this;
 
@@ -866,7 +916,7 @@ Sequence:
                 document.body.classList.add("kadim-gallery-exit-armed");
             }
 
-            console.log("[KADIM][STATUS] Gallery exit rail armed");
+            console.log("[KADIM][STATUS] Gallery Soft Exit rail armed");
 
         },
 
@@ -901,6 +951,8 @@ Sequence:
         },
 
         removeExitRail() {
+
+            this.removeObservationCue();
 
             if (this._exitRail) {
                 if (this._exitRailWheelHandler) {
