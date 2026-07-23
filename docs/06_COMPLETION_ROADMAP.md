@@ -1,87 +1,46 @@
 # COMPLETION ROADMAP
 
-Date: 2026-07-14
+Date: 2026-07-23
 
-Goal: reach production-ready WordPress deployment without drifting from the frozen architecture.
+Goal: ship production WordPress release without breaking Architecture Freeze.
 
----
+## Release train (master)
 
-## Phase 1 - Production Stabilization
+| Version | Focus | Status |
+|---------|--------|--------|
+| **v7.0.2** | Lab QA | ✅ PASS |
+| **v7.0.3** | Cleanup (Plan Faz 5 budama) | ← NEXT |
+| **v7.1** | UX polish (Scenario v7 feel) | Pending |
+| **v7.2** | Responsive | Pending |
+| **v7.3** | Performance | Pending |
+| **v8** | WordPress staging / theme host | Pending |
+| **v9** | Release sign-off | Pending |
 
-Status: Completed for code pass; live retest required
-
-- Verify EventBus unsubscribe behavior in lab.
-- Confirm `KadimEvents.off()` removes wrapped callbacks.
-- Confirm Core, Transition, Gallery and Audio leave no dead listeners after `destroy()`.
-- Confirm `css/kadim.engine.css` loads in WordPress and does not conflict with theme CSS.
-
-Exit criteria:
-
-- Restart/destroy test passes for Hero, Transition, Gallery and Audio.
-- Console remains error-free.
-- No missing CSS/JS asset in browser network panel.
+WordPress entegrasyonu **v8**’e kaydırıldı (eski Phase 4 “Next” burada geçerli değil).
 
 ---
 
-## Phase 2 - Hero Final QA
+## v7.0.3 — Cleanup (scope)
 
-Status: Pending
-
-- Test 10: Spatial mouse interaction on desktop.
-- Test 11: `progress=1` moves Hero to `FINISHED` and emits `kadim:hero:finished`.
-- Test 12: FINISHED state freezes render/spatial RAF loops while keeping the final frame visible.
-
-Exit criteria:
-
-- Update `docs/ENGINE_HEALTH_REPORT.md` Tests 10-12 from PENDING to PASS.
+- Remove / quarantine Stacked’te ölü FirstPass reverse paths (`enterHeroReverse` early-return ormanı)
+- Simplify `handleScrollBridge` (stacked: FS soft-exit only)
+- Drop deprecated aliases where safe (`enableStackedMode` thin alias review)
+- Keep SharedKernel + soft FS morph + `KadimPhase` ownership
+- **Do not** touch gallery-shell, PlayCanvas, or lifecycle split architecture
+- Exit: Lab QA suites still green; Decision Log entry
 
 ---
 
-## Phase 3 - Transition / Gallery Regression
+## Historical phases (pre–release-train)
 
-Status: **Blocked on Scenario v2 coding** — see `07_EXPERIENCE_SCENARIO.md`
+### Phase 1 - Production Stabilization
+Status: Completed for code pass; live retest in **v8**
 
-- Validate near-end preload (`kadim:hero:near-end` → hidden iframe).
-- Validate first pass: finished → blur + Logo_hareketli → Hero slide-out → Gallery under overlay → fade when video∧ready.
-- Validate PlayCanvas splash never visible.
-- Validate mandatory gallery lock, then insistent down → soft exit → WP/footer.
-- Validate up re-entry fullscreen **without** logo/video.
-- Validate insistent up → Hero reverse + Astra near frame 0.
-- Validate destroy/restart without duplicate listeners.
+### Phase 2 - Hero Final QA
+Status: **Completed** (v7.0.2)
 
-Exit criteria:
+### Phase 3 - Transition / Gallery Regression
+Status: Lab contracts PASS (v7.0.2); headed polish in **v7.1** / WP proof in **v8**
 
-- Lab E2E matches Scenario v2; live WP retest passes.
-
----
-
-## Phase 4 - WordPress Staging
-
-Status: Next
-
-- Verify loader paths under the real theme/domain.
-- Verify `gallery.config.json` path and iframe target.
-- Verify transition video path.
-- Verify optional ambient audio path.
-- Verify Hostinger cache/CDN behavior with 407 WebP frames.
-- Verify Astra header hide/show does not move the locked Hero or black transition viewport.
-
-Exit criteria:
-
-- No 404 for engine assets.
-- Hero, Transition, Gallery and Audio work through the full user journey.
-
----
-
-## Phase 5 - Sign-off
-
-Status: Pending
-
-- Update `docs/05_PROJECT_STATUS.md`.
-- Update `docs/ENGINE_HEALTH_REPORT.md`.
-- Update `docs/04_DECISION_LOG.md`.
-- Keep legacy reference files marked as reference-only.
-
-Exit criteria:
-
-- Project can be resumed from docs without hidden assumptions.
+### Phase 4 - WordPress Staging → now **v8**
+### Phase 5 - Sign-off → now **v9**

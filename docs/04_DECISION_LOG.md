@@ -1,5 +1,13 @@
 # DECISION LOG
 
+## 2026-07-23
+
+023: Release train locked — `v7.0.2 QA → v7.0.3 Cleanup → v7.1 UX → v7.2 Responsive → v7.3 Performance → v8 WordPress → v9 Release`. WordPress staging deferred to **v8** (not immediate next). Next sprint = **v7.0.3 Cleanup** (Plan Faz 5 budama; Architecture Freeze). Master: `docs/05_PROJECT_STATUS.md`, `docs/06_COMPLETION_ROADMAP.md`.
+
+023a: Cleanup analysis only — `docs/CLEANUP_REPORT_v703.md`. No production source changes. SAFE wave = aliases + unused `SCROLL_LOCK_AUTO_RELEASE_MS` + empty stubs. FirstPass reverse / `enterInlineFromHeroReentry` / stacked `!important` CSS = VERIFY/KEEP (still live before soft exit). Implementation awaits Wave 1 approval.
+
+022: Lab QA v7.0.2 — No architecture change. Tests 10–12 + Scenario v7 contracts verified via `test/hero-reverse.spec.js`, `test/lab-qa-v702.spec.js`, and Chrome headless smoke on `test/engine-test.html`. Live evidence: FirstPass→STACKED, sticky hero, `#scroll-track` height 0, Esc FS→inline. No product-code regressions. Report: `docs/QA_REPORT_v702.md`. *(Next superseded by Decision 023: Cleanup before WordPress.)*
+
 ## 2026-07-19
 
 021: Lifecycle split (Decision C) — Dual `_stackedMode` removed. `KadimPhase` (`js/core/kadim.phase.js`) is single source of truth: `FIRST_PASS` → `STACKED` via `enterStacked()` after gallery soft center exit. FirstPass dispose tears pin/reverse/handoff/camouflage listeners; Stacked arms sticky scroll only. Shared kernel (frames, render, gallery morph, PlayCanvas, shell) stays. Lab fixed/sticky conflict fixed (`body:not(.kadim-stacked-mode)`). Master: `docs/07_EXPERIENCE_SCENARIO.md` v7. Plan: `plans/plan.md`.

@@ -1,8 +1,8 @@
 # KADIM ENGINE HEALTH REPORT
 
-Date: 2026-07-14
+Date: 2026-07-23
 
-Status: Hero final handoff stabilized; live WordPress/Astra retest required
+Status: Lab QA v7.0.2 PASS (Tests 10–12 closed); live WordPress/Astra staging is next
 
 ---
 
@@ -44,9 +44,9 @@ Status: Hero final handoff stabilized; live WordPress/Astra retest required
 | Test 7 - Rapid scroll sliding window | PASS |
 | Test 8 - Mobile orientation resize | PASS |
 | Test 9 - Console zero errors | PASS |
-| Test 10 - Spatial mouse (desktop) | PENDING (lab QA) |
-| Test 11 - progress=1 → FINISHED + event | PENDING (lab QA) |
-| Test 12 - FINISHED freezes RAF/spatial | PENDING (lab QA) |
+| Test 10 - Spatial mouse (desktop) | PASS (v7.0.2 Lab QA) |
+| Test 11 - progress=1 → FINISHED + event | PASS (v7.0.2 Lab QA; FirstPass) |
+| Test 12 - FINISHED freezes RAF/spatial | PASS (v7.0.2 Lab QA) |
 
 ---
 
@@ -65,10 +65,10 @@ Resolved stabilization issues:
 
 Remaining validation items:
 
-- Lab QA Tests 10-12 are still pending.
+- Lab QA Tests 10-12 closed in v7.0.2 (`docs/QA_REPORT_v702.md`).
 - Gallery / Transition destroy-restart regression still needs a dedicated pass.
 - Hostinger staging should verify iframe, video and audio paths with the real theme URL structure.
-- Live retest should verify the first transition and the second no-black re-entry path.
+- Live WP retest should verify the first transition and stacked sticky journey on Astra.
 
 ---
 
