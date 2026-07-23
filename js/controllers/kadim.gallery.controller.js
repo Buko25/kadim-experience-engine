@@ -49,7 +49,6 @@ Sequence:
         SCROLL_BRIDGE_FOLLOW_MS: 1200,
         VIEWPORT_TRANSITION_MS: 700,
         GALLERY_MANDATORY_LOCK_MS: 3000,
-        SCROLL_LOCK_AUTO_RELEASE_MS: 3000,
         PLAYCANVAS_SETTLE_MS: 5000
     };
 
@@ -1208,23 +1207,6 @@ Sequence:
             this.enableScrollBridge();
 
             console.log("[KADIM][STATUS] Gallery StackedLifecycle armed");
-
-        },
-
-        /**
-         * @deprecated Use KadimPhase.enterStacked — kept as thin alias for callers.
-         */
-        enableStackedMode() {
-
-            if (window.KadimPhase && typeof window.KadimPhase.enterStacked === "function") {
-                window.KadimPhase.enterStacked("gallery enableStackedMode alias");
-            }
-
-        },
-
-        isStackedMode() {
-
-            return this.isStackedLifecycle();
 
         },
 

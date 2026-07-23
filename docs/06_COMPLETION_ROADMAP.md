@@ -9,8 +9,8 @@ Goal: ship production WordPress release without breaking Architecture Freeze.
 | Version | Focus | Status |
 |---------|--------|--------|
 | **v7.0.2** | Lab QA | ✅ PASS |
-| **v7.0.3** | Cleanup (Plan Faz 5 budama) | ← NEXT |
-| **v7.1** | UX polish (Scenario v7 feel) | Pending |
+| **v7.0.3** | Cleanup (Plan Faz 5 budama) | ✅ Wave 1 SAFE done |
+| **v7.1** | UX polish (Scenario v7 feel) | ← NEXT |
 | **v7.2** | Responsive | Pending |
 | **v7.3** | Performance | Pending |
 | **v8** | WordPress staging / theme host | Pending |

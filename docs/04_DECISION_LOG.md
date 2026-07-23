@@ -2,6 +2,8 @@
 
 ## 2026-07-23
 
+023b: Cleanup Wave 1 (SAFE) — Removed unused aliases (`enableStackedMode`, `isStackedMode`, `slideOutForGallery`), unused `SCROLL_LOCK_AUTO_RELEASE_MS`, and empty directory `index.html` stubs. No FirstPass/Stacked/reverse/scroll-bridge/CSS changes. Regression: hero-reverse 30/30, lab-qa-v702 69/69, lab-smoke 9/9. Report: `docs/CLEANUP_REPORT_v703.md`. Next: **v7.1 UX** (VERIFY bucket deferred).
+
 023: Release train locked — `v7.0.2 QA → v7.0.3 Cleanup → v7.1 UX → v7.2 Responsive → v7.3 Performance → v8 WordPress → v9 Release`. WordPress staging deferred to **v8** (not immediate next). Next sprint = **v7.0.3 Cleanup** (Plan Faz 5 budama; Architecture Freeze). Master: `docs/05_PROJECT_STATUS.md`, `docs/06_COMPLETION_ROADMAP.md`.
 
 023a: Cleanup analysis only — `docs/CLEANUP_REPORT_v703.md`. No production source changes. SAFE wave = aliases + unused `SCROLL_LOCK_AUTO_RELEASE_MS` + empty stubs. FirstPass reverse / `enterInlineFromHeroReentry` / stacked `!important` CSS = VERIFY/KEEP (still live before soft exit). Implementation awaits Wave 1 approval.

@@ -202,9 +202,6 @@ Status  : Development
             /** First gallery enter — mandatory browse lock before soft-exit (v6) */
             GALLERY_MANDATORY_LOCK_MS: 3000,
 
-            /** Kept for compat; first-entry soft-exit arms after mandatory lock */
-            SCROLL_LOCK_AUTO_RELEASE_MS: 3000,
-
             SCROLL_BRIDGE_DOWN_EXIT: 280,
 
             SCROLL_BRIDGE_UP_ENTER: 420,

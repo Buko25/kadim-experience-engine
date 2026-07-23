@@ -2074,12 +2074,6 @@ Status  : Development
 
 		},
 
-		slideOutForGallery() {
-
-			this.hideUnderCamouflage();
-
-		},
-
 		hideUnderCamouflage() {
 
 			if (document.body) {
