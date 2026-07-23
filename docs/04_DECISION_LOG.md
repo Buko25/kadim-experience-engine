@@ -2,6 +2,10 @@
 
 ## 2026-07-23
 
+024c: v7.1 Phase C Cinematic Polish (approved C1+C2+C5+C6+C7). Imperceptible-as-animation / perceptible-as-experience. **C1** overlay fade easing → `cubic-bezier(0.22, 1, 0.36, 1)` @ 1.4s (ms unchanged). **C2** camouflage spinner removed; opacity-only breath on logo/text. **C5** gallery opacity/visibility uses morph bezier @ 0.75s. **C6/C7** Observation + Soft Exit soft-enter: 6px rise + fade @ 280ms, `cubic-bezier(0.33, 0, 0.2, 1)` — no bounce/scale/spring. Fade-out blur aligned to 24px. Timing constants / lifecycle / thresholds untouched. Review: `docs/CINEMATIC_REVIEW_v71.md`.
+
+024b: v7.1 Phase C — Cinematic Review (analysis only). Blueprint: `docs/CINEMATIC_REVIEW_v71.md`. First/Return journey rated; soft morph is reference-quality; priority polish = overlay fade easing (same 1.4s), anti-spinner under camouflage, shared morph bezier for opacity, Observation/Soft Exit micro-enters. **No code.** Timing/lifecycle/thresholds frozen. Next: human approve C1–C7 subset → Cinematic Polish.
+
 024a: v7.1 Phase B Experience Clarity — Perception-only polish under Manifest. (1) Observation Time cue during First Experience 3s window (no spinner/countdown/progress; lock ms unchanged). (2) Soft Exit rail copy: strip primary, Esc secondary. (3) Return Experience CSS hover glow + “Tam ekran” ::after chip (no buttons). (4) Lab copy aligned (no auto-FS / reverse / loading promises). Shell microcopy deferred (gallery-shell Freeze). No threshold/timing/lifecycle/reverse/scroll changes. Plan: `docs/UX_PLAN_v71.md`. Gate: lab suites green.
 
 024: UX Manifest Integration (v7.1 Phase A) — `docs/09_UX_MANIFESTO.md` is the highest-level UX contract: **First Experience** / **Return Experience**. Core principles + prohibitions (First not shortened; Return not forced into First; reverse only by product decision; tech must not break UX). Scenario (`07`) is the mechanical implementation; on UX intent conflict Manifest wins. Docs aligned (Index, Vision, Philosophy, Scenario, State Machine, Status, Roadmap). **No source/lifecycle/architecture changes.** Next: v7.1 Phase B beautify under Manifest.

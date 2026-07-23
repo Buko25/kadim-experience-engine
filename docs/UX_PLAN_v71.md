@@ -24,8 +24,9 @@ Docs only. Decision **024**.
 
 ---
 
-## Phase C (optional later)
-Headed perception QA on real Hostinger assets; optional Manifest wording polish only.
+## Phase C (cinematic)
+1. **Review** ✅ — `docs/CINEMATIC_REVIEW_v71.md` (Decision 024b)  
+2. **Polish** ✅ — approved **C1+C2+C5+C6+C7** (Decision 024c); quiet motion only
 
 ---
 

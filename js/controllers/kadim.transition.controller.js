@@ -424,7 +424,7 @@ Role    : First-pass camouflage only
                                 !window.KadimGalleryController._iframeReady
                             ) {
                                 overlay.classList.add("is-loading");
-                                console.log("[KADIM][STATUS] Logo done — waiting PlayCanvas ready");
+                                console.log("[KADIM][STATUS] Logo done — breath wait for PlayCanvas ready");
                             }
 
                         });

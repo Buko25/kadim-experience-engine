@@ -513,6 +513,7 @@ Sequence:
             this.removeObservationCue();
             this.mountExitRail();
             this.bindExitHotkeys();
+            this.ensureParentKeyboardFocus();
 
             console.log("[KADIM][STATUS] Gallery soft-exit armed");
 
@@ -901,11 +902,19 @@ Sequence:
                 if (!self.isSoftExitArmed()) return;
                 self.exitFullscreenSmooth("exit-rail-click");
             });
+            rail.addEventListener("mouseenter", function () {
+                self.ensureParentKeyboardFocus();
+            });
             rail.addEventListener("keydown", function (event) {
                 if (!self.isSoftExitArmed()) return;
                 if (event.key === "Enter" || event.key === " ") {
                     if (event.cancelable) event.preventDefault();
                     self.exitFullscreenSmooth("exit-rail-key");
+                    return;
+                }
+                if (event.key === "Escape" || event.key === "Esc") {
+                    if (event.cancelable) event.preventDefault();
+                    self.exitFullscreenSmooth("escape-rail");
                 }
             });
 
@@ -916,7 +925,49 @@ Sequence:
                 document.body.classList.add("kadim-gallery-exit-armed");
             }
 
+            this.ensureParentKeyboardFocus();
+
             console.log("[KADIM][STATUS] Gallery Soft Exit rail armed");
+
+        },
+
+        /**
+         * Cross-origin PlayCanvas steals keyboard focus — Esc never reaches parent.
+         * Soft Exit: blur iframe + focus exit strip so Esc/secondary shortcut works.
+         */
+        ensureParentKeyboardFocus() {
+
+            if (this.viewportMode !== "fullscreen" || !this.isSoftExitArmed()) {
+                return;
+            }
+
+            const frame = document.getElementById(FRAME_ID);
+
+            if (frame && typeof frame.blur === "function") {
+                try {
+                    frame.blur();
+                } catch (error) {
+                    /* ignore */
+                }
+            }
+
+            if (this._exitRail && typeof this._exitRail.focus === "function") {
+                try {
+                    this._exitRail.focus({ preventScroll: true });
+                } catch (error) {
+                    try {
+                        this._exitRail.focus();
+                    } catch (error2) {
+                        /* ignore */
+                    }
+                }
+            } else if (typeof window.focus === "function") {
+                try {
+                    window.focus();
+                } catch (error) {
+                    /* ignore */
+                }
+            }
 
         },
 
@@ -938,6 +989,7 @@ Sequence:
             };
 
             window.addEventListener("keydown", this._exitKeyHandler, true);
+            document.addEventListener("keydown", this._exitKeyHandler, true);
 
         },
 
@@ -946,6 +998,7 @@ Sequence:
             if (!this._exitKeyHandler) return;
 
             window.removeEventListener("keydown", this._exitKeyHandler, true);
+            document.removeEventListener("keydown", this._exitKeyHandler, true);
             this._exitKeyHandler = null;
 
         },

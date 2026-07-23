@@ -156,11 +156,12 @@ body.kadim-gallery-transition #wp-content-stub {
     visibility: hidden;
     pointer-events: none;
 
+    /* C1: same cinematic family as Soft Exit morph — duration unchanged (1.4s) */
     transition:
-        opacity 1.4s ease,
-        visibility 1.4s ease,
-        backdrop-filter 1.4s ease,
-        -webkit-backdrop-filter 1.4s ease;
+        opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+        backdrop-filter 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+        -webkit-backdrop-filter 1.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #kadimTransition.is-visible,
@@ -175,8 +176,8 @@ body.kadim-gallery-transition #wp-content-stub {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    backdrop-filter: blur(28px);
-    -webkit-backdrop-filter: blur(28px);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
 }
 
 .kadim-transition-video {
@@ -202,23 +203,26 @@ body.kadim-gallery-transition #wp-content-stub {
     opacity: 0.95;
 }
 
-.kadim-transition-overlay.is-loading::after {
-    content: "";
-    position: absolute;
-    bottom: 12%;
-    left: 50%;
-    width: 42px;
-    height: 42px;
-    margin-left: -21px;
-    border: 2px solid rgba(212, 184, 138, 0.25);
-    border-top-color: #d4b88a;
-    border-radius: 50%;
-    animation: kadim-spin 0.9s linear infinite;
+/*
+  C2: wait under camouflage = breath, not spinner.
+  Opacity-only pulse — no rotate / bounce / scale.
+*/
+.kadim-transition-overlay.is-loading .kadim-transition-video {
+    animation: kadim-breath 2.8s cubic-bezier(0.33, 0, 0.2, 1) infinite;
 }
 
-@keyframes kadim-spin {
-    to {
-        transform: rotate(360deg);
+.kadim-transition-overlay.is-loading .kadim-transition-text {
+    animation: kadim-breath 2.8s cubic-bezier(0.33, 0, 0.2, 1) infinite;
+    animation-delay: 0.12s;
+}
+
+@keyframes kadim-breath {
+    0%,
+    100% {
+        opacity: 0.82;
+    }
+    50% {
+        opacity: 1;
     }
 }
 
@@ -244,9 +248,10 @@ body.kadim-gallery-transition #wp-content-stub {
     visibility: hidden;
     pointer-events: none;
 
+    /* C5: opacity language matches Soft Exit morph bezier — duration unchanged */
     transition:
-        opacity 0.75s ease,
-        visibility 0.75s ease;
+        opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0.75s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #kadimGaleriWrapper.is-visible,
@@ -552,10 +557,10 @@ body.kadim-gallery-released .kadim-galeri-wrapper.kadim-gallery-click-to-browse 
 
 body.kadim-stacked-mode.kadim-gallery-released .kadim-galeri-wrapper.kadim-gallery-click-to-browse {
     transition:
-        opacity 0.75s ease,
-        visibility 0.75s ease,
-        box-shadow 0.45s ease,
-        outline-color 0.45s ease;
+        opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.45s cubic-bezier(0.33, 0, 0.2, 1),
+        outline-color 0.45s cubic-bezier(0.33, 0, 0.2, 1);
     outline: 1px solid transparent;
     outline-offset: 0;
 }
@@ -618,6 +623,8 @@ body.kadim-stacked-mode.kadim-gallery-released .kadim-galeri-wrapper.kadim-galle
     text-transform: uppercase;
     font-size: 11px;
     font-family: Georgia, "Times New Roman", serif;
+    /* C6: imperceptible enter — small fade + 6px rise, no scale/bounce */
+    animation: kadim-soft-enter 0.28s cubic-bezier(0.33, 0, 0.2, 1) both;
 }
 
 .kadim-gallery-observe-cue span {
@@ -659,6 +666,8 @@ body.kadim-stacked-mode.kadim-gallery-released .kadim-galeri-wrapper.kadim-galle
     text-transform: uppercase;
     font-size: 11px;
     font-family: Georgia, "Times New Roman", serif;
+    /* C7: same quiet enter language as Observation cue */
+    animation: kadim-soft-enter 0.28s cubic-bezier(0.33, 0, 0.2, 1) both;
 }
 
 .kadim-gallery-exit-rail span {
@@ -670,6 +679,17 @@ body.kadim-stacked-mode.kadim-gallery-released .kadim-galeri-wrapper.kadim-galle
     letter-spacing: 0.12em;
     opacity: 0.65;
     text-transform: none;
+}
+
+@keyframes kadim-soft-enter {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 body.kadim-gallery-exit-armed.kadim-gallery-ready #kadimGaleriWrapper,

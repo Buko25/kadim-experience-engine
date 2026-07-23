@@ -3,27 +3,27 @@
 Date: 2026-07-23
 
 ## Status
-**v7.1 Phase B — Experience Clarity PASS**
+**v7.1 Phase C Polish + hotfix** (Esc focus · scene-3 typography)
 
-Baseline: v7.0.3 · `ea85862`  
-UX: `09_UX_MANIFESTO.md` · Plan: `docs/UX_PLAN_v71.md` · Decision **024a**
+Baseline cinematic: Decision **024c**  
+Hotfix: Soft Exit Esc (iframe blur + rail focus) · scene title/desc contrast
 
-### Release train
-```
-v7.0.3 Cleanup     ✅
-v7.1   UX          ✅ Phase A docs · ✅ Phase B clarity → next v7.2 or polish C
-v7.2   Responsive
-…
-```
+Baseline: Phase B · `fa7b7ca`  
+Review: `docs/CINEMATIC_REVIEW_v71.md` · Decision **024c**
 
-### Phase B (clarity only — no timing/threshold/lifecycle change)
-1. **Observation Time** cue (no spinner/countdown/progress)
-2. **Soft Exit** strip copy — primary strip; Esc secondary
-3. **Return** hover glow + “Tam ekran” chip (CSS)
-4. Lab copy → Manifest terms
+### Applied (approved)
+| ID | Change |
+|----|--------|
+| C1 | Overlay fade → morph easing @ 1.4s |
+| C2 | Spinner → opacity breath |
+| C5 | Gallery opacity → morph bezier @ 0.75s |
+| C6–C7 | Observation / Soft Exit soft-enter (6px + fade, 280ms) |
 
-### Behavior (unchanged)
-First Experience → Soft Exit → Return (Stacked) · FS = click · lock **3000ms**
+### Motion rule
+Felt, not noticed. No bounce / scale / spring / elastic.
 
-### Regression gate
-`hero-reverse` · `lab-qa-v702` · `lab-smoke-v702` must stay green
+### Frozen
+Timing constants · lifecycle · reverse · thresholds · sticky · scroll · PlayCanvas · WP
+
+### Next
+v7.2 Responsive · or optional C3/C8–C10 later

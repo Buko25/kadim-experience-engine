@@ -168,17 +168,22 @@ Migrated layout tokens from css/eski.css
 }
 .title-front { transform: translateZ(30px); opacity: 0.4; color: #ffffff; }
 
+/* Gallery CTA scene — same title language as other scenes (no gold override) */
 .scene-gallery-cta .title-main {
-    color: #ffc136;
-    text-shadow: 0 0 50px rgba(255, 193, 54, 1);
+    color: #ffffff;
+    text-shadow: 0 0 20px rgba(255, 193, 54, 0.6);
 }
 
 .kadim-desc {
-    color: #e0e0e0;
+    color: #d4b88a;
     font-size: var(--desc-size);
     transform: translateZ(40px);
     font-weight: 300;
     line-height: 1.5;
+    /* Readable on light final frames and dark scenes */
+    text-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.95),
+        0 0 14px rgba(0, 0, 0, 0.65);
 }
 
 html.kadim-env-css .orb1,
@@ -191,20 +196,4 @@ html.kadim-env-css .orb2 {
     to { transform: translate3d(8%, -6%, 0) scale(1.35); }
 }
 
-.kadim-transition-overlay.is-loading::after {
-    content: "";
-    position: absolute;
-    bottom: 12%;
-    left: 50%;
-    width: 42px;
-    height: 42px;
-    margin-left: -21px;
-    border: 2px solid rgba(212, 184, 138, 0.25);
-    border-top-color: #d4b88a;
-    border-radius: 50%;
-    animation: kadim-spin 0.9s linear infinite;
-}
-
-@keyframes kadim-spin {
-    to { transform: rotate(360deg); }
-}
+/* Spinner removed — camouflage wait uses breath in kadim.gallery.transition.css (C2) */

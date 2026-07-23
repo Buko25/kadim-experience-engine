@@ -208,13 +208,21 @@ body.kadim-hero-pinned {
     transform: translateZ(30px);
 }
 
+.scene-gallery-cta .title-main {
+    color: #fff;
+    text-shadow: 0 0 20px rgba(255, 193, 54, 0.6);
+}
+
 .kadim-desc {
-    color: #e0e0e0;
+    color: #d4b88a;
     font-family: Poppins, Arial, sans-serif;
     font-size: var(--kadim-desc-size);
     font-weight: 300;
     line-height: 1.5;
     transform: translateZ(40px);
+    text-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.95),
+        0 0 14px rgba(0, 0, 0, 0.65);
 }
 
 #kadim-gallery-trigger {
