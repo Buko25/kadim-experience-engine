@@ -3,27 +3,23 @@
 Date: 2026-07-23
 
 ## Status
-**v7.1 Phase C Polish + hotfix** (Esc focus · scene-3 typography)
+**Handoff hazır — ev PC’den devam**
 
-Baseline cinematic: Decision **024c**  
-Hotfix: Soft Exit Esc (iframe blur + rail focus) · scene title/desc contrast
+Kod (GitHub `main`): cinematic + Esc/typography · embedding review docs  
+**Okuma:** `docs/HANDOFF_CONTINUE.md` ← makine değişiminde önce bunu aç
 
-Baseline: Phase B · `fa7b7ca`  
-Review: `docs/CINEMATIC_REVIEW_v71.md` · Decision **024c**
+### Release train
+```
+v7.1 UX / Clarity / Cinematic   ✅
+v7.2 Responsive                 ⏳ Option B host kararı sonra
+…
+```
 
-### Applied (approved)
-| ID | Change |
-|----|--------|
-| C1 | Overlay fade → morph easing @ 1.4s |
-| C2 | Spinner → opacity breath |
-| C5 | Gallery opacity → morph bezier @ 0.75s |
-| C6–C7 | Observation / Soft Exit soft-enter (6px + fade, 280ms) |
-
-### Motion rule
-Felt, not noticed. No bounce / scale / spring / elastic.
-
-### Frozen
-Timing constants · lifecycle · reverse · thresholds · sticky · scroll · PlayCanvas · WP
+### Architecture advisory (Decision 025)
+**Option B** önerildi — insan onayı bekleniyor.  
+`docs/EMBEDDED_ARCHITECTURE_REVIEW_v72.md`
 
 ### Next
-v7.2 Responsive · or optional C3/C8–C10 later
+1. `git pull`  
+2. Option B kabul/ret  
+3. v7.2 Responsive plan (B altında)

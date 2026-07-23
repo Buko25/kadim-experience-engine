@@ -11,6 +11,7 @@ Goal: ship production WordPress release without breaking Architecture Freeze **o
 | **v7.0.2** | Lab QA | ✅ PASS |
 | **v7.0.3** | Cleanup Wave 1 (SAFE) | ✅ done |
 | **v7.1** | UX A→B→C Review→C Polish (C1+C2+C5+C6+C7) | ✅ complete |
+| **v7.2** | Responsive — **after** embed architecture decision | ⏳ Review: `EMBEDDED_ARCHITECTURE_REVIEW_v72.md` |
 | **v7.2** | Responsive | Pending |
 | **v7.3** | Performance *(must not break UX contract)* | Pending |
 | **v8** | WordPress staging / theme host | Pending |

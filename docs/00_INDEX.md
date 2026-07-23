@@ -9,18 +9,22 @@ Bu paket proje için başlangıç bilgi tabanıdır.
 3. Architecture Freeze + Decision Log — yapı ve tarihçe
 
 ### Okuma sırası
-1. PROJECT_VISION (`01`)
-2. PROJECT_PHILOSOPHY (`02`)
-3. **UX MANIFESTO (`09`)** ← zorunlu (v7.1+)
-4. ARCHITECTURE (`03`)
-5. DECISION_LOG (`04`)
-6. PROJECT_STATUS (`05`)
-7. COMPLETION_ROADMAP (`06`)
-8. EXPERIENCE_SCENARIO (`07`) — teknik senaryo
+1. **`HANDOFF_CONTINUE.md`** — makine/sohbet değişiminde önce bunu oku
+2. PROJECT_VISION (`01`)
+3. PROJECT_PHILOSOPHY (`02`)
+4. **UX MANIFESTO (`09`)** ← zorunlu (v7.1+)
+5. ARCHITECTURE (`03`)
+6. DECISION_LOG (`04`)
+7. PROJECT_STATUS (`05`)
+8. COMPLETION_ROADMAP (`06`)
+9. EXPERIENCE_SCENARIO (`07`) — teknik senaryo
+10. **EMBEDDED_ARCHITECTURE_REVIEW_v72.md** — v7.2 host kararı öncesi
 
 Modül referansları:
+- `HANDOFF_CONTINUE.md` — cross-PC resume
 - `09_UX_MANIFESTO.md` — UX kaynağı
 - `07_EXPERIENCE_SCENARIO.md` — senaryo / handoff mekaniği
+- `EMBEDDED_ARCHITECTURE_REVIEW_v72.md` — embedding blueprint
 - `22_TRANSITION_ENGINE.md`
 - `21_GALLERY_ENGINE.md`
 - `32_EVENT_SYSTEM.md`

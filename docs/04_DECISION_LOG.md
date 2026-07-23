@@ -2,6 +2,10 @@
 
 ## 2026-07-23
 
+025a: Cross-machine handoff — `docs/HANDOFF_CONTINUE.md` created so work can resume on another PC without Cursor chat history. Points to Status, Manifest, Decision 025 embed review, and next gate (Option B accept/reject → v7.2).
+
+025: Embedded Architecture Review (v7.2 planning) — `docs/EMBEDDED_ARCHITECTURE_REVIEW_v72.md`. Two worlds: Experience Engine vs normal WP/Elementor/Astra. **Advisory recommendation: Hardened Same-Document Host Boundary (Option B)** — sealed `#kadim-experience-root`, Elementor = mount only, PlayCanvas stays iframe, unified scroll Soft Exit → WP preserved. Full-engine iframe (D) and full Shadow DOM (C) rejected as primary (break sticky/Manifest continuity). **No implementation.** Responsive (v7.2) waits for human accept/reject of B.
+
 024c: v7.1 Phase C Cinematic Polish (approved C1+C2+C5+C6+C7). Imperceptible-as-animation / perceptible-as-experience. **C1** overlay fade easing → `cubic-bezier(0.22, 1, 0.36, 1)` @ 1.4s (ms unchanged). **C2** camouflage spinner removed; opacity-only breath on logo/text. **C5** gallery opacity/visibility uses morph bezier @ 0.75s. **C6/C7** Observation + Soft Exit soft-enter: 6px rise + fade @ 280ms, `cubic-bezier(0.33, 0, 0.2, 1)` — no bounce/scale/spring. Fade-out blur aligned to 24px. Timing constants / lifecycle / thresholds untouched. Review: `docs/CINEMATIC_REVIEW_v71.md`.
 
 024b: v7.1 Phase C — Cinematic Review (analysis only). Blueprint: `docs/CINEMATIC_REVIEW_v71.md`. First/Return journey rated; soft morph is reference-quality; priority polish = overlay fade easing (same 1.4s), anti-spinner under camouflage, shared morph bezier for opacity, Observation/Soft Exit micro-enters. **No code.** Timing/lifecycle/thresholds frozen. Next: human approve C1–C7 subset → Cinematic Polish.
