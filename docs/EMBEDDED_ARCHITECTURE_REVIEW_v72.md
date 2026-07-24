@@ -1,7 +1,7 @@
 # EMBEDDED ARCHITECTURE REVIEW — v7.2 Direction
 
-**Date:** 2026-07-23  
-**Status:** Planning only — **no implementation**  
+**Date:** 2026-07-23 (review) · **Accepted:** 2026-07-24  
+**Status:** **APPROVED** — Option B · formal contract: `HOST_BOUNDARY_CONTRACT.md` (Decision **025** / **025b**)  
 **Baseline:** v7.1 stable desktop reference · `8ffd1df`  
 **UX authority:** `09_UX_MANIFESTO.md`  
 **Existing WP stance:** `14_WORDPRESS_BOUNDARY.md`, `23_WORDPRESS_INTEGRATION.md`, `kadim-engine-loader.php`
@@ -15,8 +15,8 @@ Kadim is no longer “a WordPress page with effects.” It is an **Experience En
 **Hard constraint (non-negotiable):**  
 After Hero + Gallery Soft Exit, the user continues scrolling into **completely normal WordPress content** in the **same scroll timeline**. Any embedding that breaks unified document scroll fails the UX contract.
 
-**Recommendation (advisory):**  
-Adopt a **Hardened Same-Document Host Boundary** — not a full-engine iframe, not a full Shadow DOM app.
+**Decision (approved 2026-07-24):**  
+Adopt a **Hardened Same-Document Host Boundary** — not a full-engine iframe, not a full Shadow DOM app. Binding contract: `HOST_BOUNDARY_CONTRACT.md`.
 
 | Layer | Approach |
 |-------|----------|
@@ -215,11 +215,12 @@ Scores: **1–5** (5 = best for Kadim’s constraints). Weight Manifest scroll c
 
 Before any v7.2 Responsive coding:
 
-- [ ] Accept **Option B** as host architecture  
-- [ ] Reject **full-engine iframe (D)** unless product accepts two-page UX  
-- [ ] Reject **full-engine Shadow DOM (C)**  
-- [ ] Confirm Elementor role = **mount stub only**  
+- [x] Accept **Option B** as host architecture  
+- [x] Reject **full-engine iframe (D)** unless product accepts two-page UX  
+- [x] Reject **full-engine Shadow DOM (C)**  
+- [x] Confirm Elementor role = **mount stub only**  
 - [ ] Schedule v8 WP staging against sealed-root contract  
+- [ ] v7.2 Phase A — Responsive Experience Planning under `HOST_BOUNDARY_CONTRACT.md`
 
 **This review does not change Architecture Freeze internals** (modules, gallery-shell, PlayCanvas ownership). It defines the **embedding boundary** around them.
 
@@ -232,6 +233,8 @@ Before any v7.2 Responsive coding:
 | Analysis only | ✅ |
 | No code / no responsive / no architecture code change | ✅ |
 | Blueprint for v7.2+ embedding | ✅ this file |
-| Next | Human architecture decision → then Responsive plan under chosen host |
+| Option B accepted | ✅ 2026-07-24 |
+| Formal contract | ✅ `HOST_BOUNDARY_CONTRACT.md` (025b) |
+| Next | v7.2 Phase A — Responsive Experience Planning |
 
-*Decision **025** (review published) · Recommendation: **Hardened Same-Document Host Boundary (B)***
+*Decision **025** APPROVED · Contract **025b** · Model: **Hardened Same-Document Host Boundary (B)***

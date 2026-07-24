@@ -46,6 +46,13 @@ function kadim_engine_enqueue() {
         '1.0.0-alpha'
     );
 
+    wp_enqueue_style(
+        'kadim-responsive',
+        $base . 'css/kadim.responsive.css',
+        ['kadim-hero-scenes', 'kadim-gallery-transition', 'kadim-engine'],
+        '7.2.0-phase-a'
+    );
+
     /*
     ====================================================
     EVENTS
@@ -187,6 +194,20 @@ function kadim_engine_enqueue() {
         $base . 'js/utils/SesYonetici.js',
         ['kadim-gallery'],
         '1.0.0-alpha',
+        true
+    );
+
+    /*
+    ====================================================
+    RESPONSIVE (Experience Root — Host Boundary)
+    ====================================================
+    */
+
+    wp_enqueue_script(
+        'kadim-responsive',
+        $base . 'js/modules/kadim.responsive.js',
+        ['kadim-core', 'kadim-constants'],
+        '7.2.0-phase-a',
         true
     );
 

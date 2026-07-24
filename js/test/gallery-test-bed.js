@@ -67,7 +67,10 @@ Purpose :
         mount = document.createElement("div");
         mount.id = MOUNT_ID;
         mount.setAttribute("data-kadim-test", "gallery-shell");
-        document.body.appendChild(mount);
+
+        /* Host Boundary: prefer sealed Experience Root over bare body */
+        var root = document.getElementById("kadim-experience-root");
+        (root || document.body).appendChild(mount);
 
         return mount;
 

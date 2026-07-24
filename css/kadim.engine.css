@@ -24,6 +24,7 @@ Reference: css/eski.css
     --kadim-icon-size: clamp(70px, 8vw, 100px);
     --kadim-card-padding: clamp(30px, 5vw, 80px) clamp(20px, 4vw, 50px);
     --kadim-card-width: min(90%, 1100px);
+    /* Responsive overrides: css/kadim.responsive.css (Experience Root) */
 }
 
 body.kadim-gallery-transition,

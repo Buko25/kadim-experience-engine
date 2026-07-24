@@ -2,13 +2,14 @@
 
 ## 1. Mimari Prensipler
 - Architecture Freeze: Mimari yapı değiştirilemez.
+- **Host Boundary (025/025b):** Option B — Hardened Same-Document Host Boundary. Sözleşme: `@HOST_BOUNDARY_CONTRACT.md`. World 1 = sealed `#kadim-experience-root`; World 2 = WP/Elementor/Astra. Elementor = mount only. Responsive Experience Root’tan tasarlanır.
 - Modülerlik: Her modül (Hero, Gallery, Transition) kendi içinde izole çalışır.
 - Sorumluluk Ayrımı: Gallery Engine, bir "Scene Launcher"dır; asset yükleme sorumluluğu PlayCanvas'a aittir.
 
 ## 2. Geliştirme Kuralları
 - ES Modules standartlarına sadık kal.
 - Global değişken kullanma.
-- Kod yazarken her zaman `@05_PROJECT_STATUS.md`, `@04_DECISION_LOG.md` ve UX işinde `@09_UX_MANIFESTO.md` dosyalarını kontrol et.
+- Kod yazarken her zaman `@05_PROJECT_STATUS.md`, `@04_DECISION_LOG.md`, UX işinde `@09_UX_MANIFESTO.md`, host/WP/Responsive işinde `@HOST_BOUNDARY_CONTRACT.md` dosyalarını kontrol et.
 - Her modül tesliminde @34_TESTING_GUIDE.md kurallarına göre test edilebilirlik (loglar ve getState) ekle.
 
 ## 3. UX + Gallery Entegrasyonu

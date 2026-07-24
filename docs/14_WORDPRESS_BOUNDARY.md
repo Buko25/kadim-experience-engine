@@ -2,24 +2,32 @@
 
 ## 🇹🇷 Türkçe
 
-WordPress yalnızca motoru başlatır.
+WordPress yalnızca motoru **host** eder (başlatır + mount sağlar).
 
-functions.php
-→ bootstrap.js
-→ loader.js
-→ Kadim Engine
+```text
+functions.php / loader
+→ mount (#kadim-experience-root)
+→ Kadim Engine (World 1)
+→ Soft Exit
+→ normal WP içeriği (World 2, aynı sayfa)
+```
 
-İş mantığı tema dosyalarına yayılmaz.
+İş mantığı tema / Elementor’a yayılmaz.  
+**Resmi host sözleşmesi:** `HOST_BOUNDARY_CONTRACT.md` (Option B).
 
 ---
 
 ## 🇬🇧 English
 
-WordPress only starts the engine.
+WordPress only **hosts** the engine (boot + mount).
 
-functions.php
-→ bootstrap.js
-→ loader.js
-→ Kadim Engine
+```text
+functions.php / loader
+→ mount (#kadim-experience-root)
+→ Kadim Engine (World 1)
+→ Soft Exit
+→ normal WP content (World 2, same page)
+```
 
-Business logic stays inside the engine.
+Business logic stays inside the engine.  
+**Official host contract:** `HOST_BOUNDARY_CONTRACT.md` (Option B).

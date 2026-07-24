@@ -160,21 +160,34 @@ Status  : Development
 
             CONTENT_ENTERED: "kadim:content:entered",
 
-            FOOTER_ENTERED: "kadim:footer:entered"
+            FOOTER_ENTERED: "kadim:footer:entered",
+
+            /** Experience Root viewport / breakpoint profile changed (layout only) */
+            VIEWPORT_CHANGE: "kadim:viewport:change"
 
         },
 
         /* ==========================================
-           RESPONSIVE BREAKPOINTS
+           RESPONSIVE BREAKPOINTS (Experience Root)
+           Coarse MOBILE/TABLET/DESKTOP kept for Hero spatial profiles.
+           Fine bands used by KadimResponsive (Phase A).
         ========================================== */
 
         Breakpoints: {
+
+            SMALL_PHONE: 390,
+
+            LARGE_PHONE: 480,
 
             MOBILE: 768,
 
             TABLET: 1024,
 
-            DESKTOP: 1280
+            DESKTOP: 1280,
+
+            LAPTOP: 1440,
+
+            ULTRAWIDE: 1920
 
         },
 

@@ -1,8 +1,9 @@
 # HANDOFF — Sohbet / Durum Özeti (İş PC → Ev PC)
 
-**Tarih:** 2026-07-23  
-**Amaç:** Bu sohbet kaybolsa bile projeyi başka makineden kaldığı yerden sürdürmek.  
-**Repo:** `https://github.com/Buko25/kadim-experience-engine` · branch `main`
+**Tarih:** 2026-07-24  
+**Amaç:** WIP senkron — cihaz doğrulaması eve; final v7.2 Phase A release değil.  
+**Repo:** `https://github.com/Buko25/kadim-experience-engine` · branch `main`  
+**WIP commit mesajı:** `wip: v7.2 Phase A before device validation`
 
 ---
 
@@ -10,106 +11,86 @@
 
 | Katman | Durum |
 |--------|--------|
-| Kod baseline (GitHub) | Son push: cinematic polish + Esc/typography hotfix |
-| Son bilinen commit (iş PC) | `8ffd1df` — `feat: cinematic polish and Esc/typography hotfixes` |
-| v7.1 | ✅ tamam (Manifest, Clarity, Cinematic, QA, hotfix) |
-| v7.2 | ⏳ **önce embedding mimari kararı** (Responsive sonra) |
+| GitHub `main` | WIP push (bu handoff ile) — **release tag yok** |
+| v7.1 | ✅ tamam |
+| Host Boundary Option B | ✅ APPROVED (**025** / **025b**) |
+| v7.2 Phase A Responsive | ✅ kod + docs (**026**) — **final değil** |
+| 026a Morph Quarantine | ✅ |
+| 026b FS root stacking | ✅ `isolation` korunuyor; FS’te root `z-index: 50` |
+| Sonraki | **Ev PC cihaz / Desktop FS manuel doğrulama** |
 
-**Cursor sohbet geçmişi makineye özeldir** — hesaba sync olmaz. Süreklilik = **Git + bu dosya + Decision Log**.
+**Cursor sohbet sync yok.** Yedek: `docs/chat-exports/2026-07-24-work-pc-session.md` (+ `.jsonl`).
 
 ---
 
 ## 2. Ürün felsefesi (kilit)
 
-1. Bu bir “WordPress sayfası” değil → **bağımsız Experience Engine**; WP sadece host.  
-2. UX üst sözleşme: `docs/09_UX_MANIFESTO.md`  
-   - **First Experience** = `FIRST_PASS`  
-   - **Return Experience** = `STACKED`  
-3. Soft Exit sonrası kullanıcı **aynı sayfada** normal WP içeriğine scroll eder (Manifest).  
-4. İki dünya: Engine (World 1) vs Elementor/Astra/Woo (World 2) — birbirine karışmamalı.
+1. Experience Engine bağımsız; WP sadece host.  
+2. UX: `09_UX_MANIFESTO.md` — First / Return.  
+3. Soft Exit → aynı sayfada World 2.  
+4. Host: `HOST_BOUNDARY_CONTRACT.md` (Option B).
 
 ---
 
-## 3. Bu sohbette yapılanlar (kronoloji)
+## 3. Bu oturumda yapılanlar (kronoloji)
 
-1. Ev→iş PC: sohbet yok; `PROJECT_STATUS` + docs ile resume  
-2. **v7.0.2** Lab QA PASS → baseline commit `0e042d8`  
-3. Release train kilit: QA → Cleanup → UX → Responsive → Perf → WP → Release  
-4. **v7.0.3 Cleanup Wave 1** SAFE silmeler → `ea85862`  
-5. **v7.1 Phase A** UX Manifest docs (Decision **024**)  
-6. **v7.1 Phase B** Experience Clarity (Observation cue, Soft Exit metni, Tam ekran chip) → `fa7b7ca`  
-7. **v7.1 Phase C** Cinematic Review + Polish C1+C2+C5+C6+C7 (Decision **024b/024c**)  
-8. Hotfix: Esc (iframe focus) + son sahne tipografi → `8ffd1df`  
-9. **v7.2 öncesi** Embedded Architecture Review (Decision **025**) — **kod yok**
+1. Option B APPROVED + `HOST_BOUNDARY_CONTRACT.md` (**025b**)  
+2. Phase A Responsive: `kadim.responsive.css/js`, lab root, loader (**026**)  
+3. Return FS regresyon RCA → Morph Quarantine (**026a**)  
+4. Geometry RCA → FS root stacking (**026b**) — isolation kept  
+5. Node QA yeşil; **cihaz / headed Desktop FS doğrulama bekleniyor**
 
 ---
 
-## 4. Kritik dokümanlar (okuma sırası)
+## 4. Kritik dokümanlar
 
 | Dosya | Ne |
 |-------|-----|
 | `docs/05_PROJECT_STATUS.md` | Anlık durum |
-| `docs/04_DECISION_LOG.md` | 024 → 025 kararlar |
+| `docs/04_DECISION_LOG.md` | 025–026b |
+| `docs/HOST_BOUNDARY_CONTRACT.md` | Host sözleşmesi |
+| `docs/GEOMETRY_ROOT_CAUSE.md` | FS stacking RCA + 026b |
+| `docs/RESPONSIVE_REGRESSION_REPORT.md` | Morph quarantine |
+| `docs/RESPONSIVE_REPORT_v72.md` | Phase A değişim raporu |
 | `docs/09_UX_MANIFESTO.md` | UX anayasası |
-| `docs/07_EXPERIENCE_SCENARIO.md` | Handoff/scroll mekaniği |
-| `docs/EMBEDDED_ARCHITECTURE_REVIEW_v72.md` | **v7.2 host mimari blueprint** |
-| `docs/CINEMATIC_REVIEW_v71.md` | Sinematik inceleme |
-| `docs/UX_PLAN_v71.md` | v7.1 plan |
-| `docs/08_DEVELOPMENT_ENVIRONMENT.md` | Node yolu (makineye özel olabilir) |
-| `.cursorrules` | AI anayasası (Manifest üstün) |
+| `docs/chat-exports/2026-07-24-work-pc-session.md` | Sohbet yedeği |
 
 ---
 
-## 5. Mimari tavsiye (henüz insan onayı bekliyor)
-
-**Option B — Hardened Same-Document Host Boundary**
-
-- Tek doküman, tek scroll (Soft Exit → WP)  
-- Mühürlü kök (`#kadim-experience-root`); Elementor = **sadece mount**  
-- PlayCanvas iframe kalsın  
-- **Tam engine iframe / full Shadow DOM** birincil model olarak önerilmedi (Manifest scroll’u kırar)
-
-→ Detay: `docs/EMBEDDED_ARCHITECTURE_REVIEW_v72.md`  
-→ **Sonraki adım:** Option B kabul/ret → sonra Responsive planı
-
----
-
-## 6. Ev PC’de açılış checklist
+## 5. Ev PC checklist
 
 ```text
 1. git pull origin main
-2. docs/HANDOFF_CONTINUE.md (bu dosya) oku
-3. docs/05_PROJECT_STATUS.md + docs/04_DECISION_LOG.md oku
-4. Cursor’da yeni sohbet: “HANDOFF_CONTINUE ve PROJECT_STATUS’tan devam et”
-5. Node varsa:
+2. docs/HANDOFF_CONTINUE.md + docs/05_PROJECT_STATUS.md oku
+3. @docs/chat-exports/2026-07-24-work-pc-session.md (bağlam)
+4. Manual: Desktop Return → gallery click → Soft Morph → FS covers World 2
+5. Soft Exit rail tıklanabilir mi? (root z-index 50 < rail 119)
+6. Node QA (opsiyonel):
    node test/hero-reverse.spec.js
    node test/lab-qa-v702.spec.js
+   node test/lab-responsive-v72.spec.js
 ```
 
-Lab: `test/engine-test.html` (statik sunucu ile).
+---
+
+## 6. Cursor Chat Transfer (UI)
+
+- Eklenti: `ibrahim317.cursor-chat-transfer` + `sqlite3`
+- Export Chats → `.cursor-chat.json` (isteğe bağlı; repo MD/JSONL yedek mevcut)
+- Ev: Import → Cursor **tam kapat/aç**
 
 ---
 
-## 7. Bilerek yapılmayan / ertelenen
-
-- VERIFY cleanup (reverse budama vb.)  
-- C3/C8–C11 cinematic opsiyoneller  
-- gallery-shell “Hazırlanıyor” metni (Freeze)  
-- Responsive implementasyon  
-- WordPress staging (v8)  
-- Option B kod migrasyonu (sadece review var)
-
----
-
-## 8. Cursor’a yapıştırılacak kısa prompt
+## 7. Cursor prompt (ev)
 
 ```text
-@docs/HANDOFF_CONTINUE.md @docs/05_PROJECT_STATUS.md @docs/09_UX_MANIFESTO.md @docs/EMBEDDED_ARCHITECTURE_REVIEW_v72.md
-Kaldığımız yerden devam et.
-v7.1 tamam. Sırada: Embedded Architecture Option B kararını netleştir, sonra v7.2 Responsive planı.
-Kod yazmadan önce Decision 025 review’a uy.
+@docs/HANDOFF_CONTINUE.md @docs/GEOMETRY_ROOT_CAUSE.md @docs/05_PROJECT_STATUS.md @docs/HOST_BOUNDARY_CONTRACT.md
+WIP v7.2 Phase A — cihaz doğrulamasından devam.
+026b uygulandı (isolation kept, FS root z-index 50).
+Önce Desktop Return Fullscreen’in World 2’yi tamamen örtüp örtmediğini doğrula.
+Final release commit’i henüz değil.
 ```
 
 ---
 
-*Bu dosya sohbet hafızasının yerine geçer. Güncellendikçe commit + push et.*
+*WIP — final Phase A release değil. Doğrulama sonrası ayrı commit.*
