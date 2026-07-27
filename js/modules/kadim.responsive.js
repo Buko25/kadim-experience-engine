@@ -10,13 +10,14 @@ Status  : Development
 Owns:
   - Experience Root discovery / data attributes
   - Breakpoint + orientation profile
-  - CSS custom property sync (--kadim-app-height / width)
+  - CSS custom property sync (--kadim-app-height / width / hero-frame-scale)
+  - Hero presentation profile → frame scale (Decision 026e)
   - Resize + orientation handling
   - PlayCanvas iframe viewport sync signal (idle only)
 
 Does NOT own:
   - Timings, thresholds, state machine, Soft Exit logic
-  - Hero story / Observation duration / scroll bridges
+  - Hero story timeline / frame sequence / Observation duration
   - Soft Morph / fullscreen FLIP geometry (Decision 026a)
 
 ====================================================
@@ -76,6 +77,9 @@ Does NOT own:
             isTouch: false
         },
 
+        /** Decision 026e — current Hero cinematic frame scale */
+        heroFrameScale: 1,
+
         _resizeTimer: null,
 
         _boundSync: null,
@@ -94,6 +98,7 @@ Does NOT own:
                 version: this.version,
                 morphQuarantine: this.morphQuarantine,
                 rootId: this.root ? this.root.id : null,
+                heroFrameScale: this.heroFrameScale,
                 profile: {
                     name: this.profile.name,
                     coarse: this.profile.coarse,
@@ -103,6 +108,47 @@ Does NOT own:
                     isTouch: this.profile.isTouch
                 }
             };
+
+        },
+
+        /**
+         * 026e: profile-driven; Applied set LOCKED (v7.3) — laptop/tablet stay 1.00.
+         */
+        resolveHeroFrameScale: function (profile) {
+
+            var hp = window.KadimConstants && window.KadimConstants.HeroPresentation
+                ? window.KadimConstants.HeroPresentation
+                : null;
+            var applied = (hp && hp.FrameScaleApplied) || {};
+            var desktop = typeof applied.desktop === "number" ? applied.desktop : 1;
+            var laptop = typeof applied.laptop === "number" ? applied.laptop : 1;
+            var tablet = typeof applied.tablet === "number" ? applied.tablet : 1;
+            var largePhone = typeof applied.largePhone === "number" ? applied.largePhone : 0.91;
+            var smallPhone = typeof applied.smallPhone === "number" ? applied.smallPhone : 0.87;
+
+            if (!profile) return desktop;
+
+            var name = profile.name || "desktop";
+            var orientation = profile.orientation || "landscape";
+
+            if (name === "small-phone" && orientation === "portrait") {
+                return smallPhone;
+            }
+
+            if (name === "large-phone" && orientation === "portrait") {
+                return largePhone;
+            }
+
+            if (name === "laptop") {
+                return laptop;
+            }
+
+            if (name === "tablet-portrait" || name === "tablet-landscape") {
+                return tablet;
+            }
+
+            /* phone-landscape, desktop, ultrawide → desktop reference */
+            return desktop;
 
         },
 
@@ -254,16 +300,22 @@ Does NOT own:
 
         },
 
-        applyCssVars: function (width, height) {
+        applyCssVars: function (width, height, profile) {
 
             var root = this.root || document.documentElement;
             var pxH = height > 0 ? height + "px" : "100dvh";
             var pxW = width > 0 ? width + "px" : "100vw";
+            var frameScale = this.resolveHeroFrameScale(profile || this.profile);
+            var frameScaleStr = String(frameScale);
+
+            this.heroFrameScale = frameScale;
 
             root.style.setProperty("--kadim-app-height", pxH);
             root.style.setProperty("--kadim-app-width", pxW);
+            root.style.setProperty("--kadim-hero-frame-scale", frameScaleStr);
             document.documentElement.style.setProperty("--kadim-app-height", pxH);
             document.documentElement.style.setProperty("--kadim-app-width", pxW);
+            document.documentElement.style.setProperty("--kadim-hero-frame-scale", frameScaleStr);
 
         },
 
@@ -345,7 +397,7 @@ Does NOT own:
                 next.height !== this.profile.height;
 
             this.profile = next;
-            this.applyCssVars(next.width, next.height);
+            this.applyCssVars(next.width, next.height, next);
             this.applyProfileAttributes(next);
             this.syncPlayCanvasViewport();
 
@@ -356,6 +408,7 @@ Does NOT own:
                     next.name,
                     next.orientation,
                     next.width + "x" + next.height,
+                    "frameScale=" + this.heroFrameScale,
                     reason ? "(" + reason + ")" : ""
                 );
             }
@@ -367,6 +420,7 @@ Does NOT own:
                     orientation: next.orientation,
                     width: next.width,
                     height: next.height,
+                    heroFrameScale: this.heroFrameScale,
                     reason: reason || "sync"
                 });
             }

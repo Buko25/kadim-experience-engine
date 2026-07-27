@@ -44,6 +44,8 @@ Migrated layout tokens from css/eski.css
     height: 100%;
     object-fit: cover;
     z-index: 5;
+    /* 026d: allow vertical touch pan → document scroll → Hero timeline */
+    touch-action: pan-y;
 }
 
 .atmosphere-layer {
@@ -106,6 +108,7 @@ Migrated layout tokens from css/eski.css
     justify-content: center;
     opacity: 0;
     will-change: transform, opacity;
+    /* 026d: visual only — must not steal tablet touch from page scroll */
     pointer-events: none;
 }
 

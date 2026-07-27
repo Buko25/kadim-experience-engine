@@ -463,6 +463,13 @@ Role    : First-pass camouflage only
                                     return self.hideOverlay();
                                 }).then(function () {
                                     console.log("[KADIM][STATUS] Camouflage gone — gallery revealed");
+                                    // 026c: Observation starts only after video ended + iframe ready + fade done
+                                    if (
+                                        window.KadimGalleryController &&
+                                        typeof window.KadimGalleryController.beginFirstExperienceObservation === "function"
+                                    ) {
+                                        window.KadimGalleryController.beginFirstExperienceObservation();
+                                    }
                                     return endedPayload;
                                 });
 

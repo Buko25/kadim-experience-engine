@@ -84,6 +84,9 @@ Sequence:
 
         _firstEntryLockActive: false,
 
+        /** First Experience: Observation deferred until video ended + gallery ready + camouflage gone */
+        _observationDeferred: false,
+
         _softExitArmed: false,
 
         _scrollLocked: false,
@@ -460,7 +463,9 @@ Sequence:
             }
 
             this.ensureGallerySlotSpacer();
-            this.enableScrollLock();
+            // First Experience: lock scroll under camouflage, but do NOT start Observation
+            // until transition video ended AND gallery ready AND camouflage faded (026c).
+            this.enableScrollLock({ deferObservation: firstEntry });
 
             if (wrapper) {
                 wrapper.classList.add("is-visible");
@@ -532,11 +537,34 @@ Sequence:
             this.enableScrollBridge();
 
             const forceImmediate = !!options.immediateExit;
+            const deferObservation = !!options.deferObservation;
             const mandatoryMs = forceImmediate ? 0 : this.getTiming("GALLERY_MANDATORY_LOCK_MS");
+
+            // First Experience under camouflage — hold Soft Exit until beginFirstExperienceObservation()
+            if (deferObservation && !forceImmediate) {
+                this.clearAutoReleaseTimer();
+                this._observationDeferred = true;
+                this._softExitArmed = false;
+                this._firstEntryLockActive = false;
+                this._mandatoryLockUntil = 0;
+                this.removeObservationCue();
+                this.unbindExitHotkeys();
+                if (this._exitRail) {
+                    this._exitRail.remove();
+                    this._exitRail = null;
+                    this._exitRailWheelHandler = null;
+                }
+                if (document.body) {
+                    document.body.classList.remove("kadim-gallery-exit-armed");
+                }
+                console.log("[KADIM][STATUS] Gallery scroll lock — Observation deferred (await video+ready+reveal)");
+                return;
+            }
 
             // Browse re-entry or zero lock → arm immediately
             if (forceImmediate || mandatoryMs <= 0) {
                 this.clearAutoReleaseTimer();
+                this._observationDeferred = false;
                 this._firstEntryLockActive = false;
                 this._mandatoryLockUntil = 0;
                 this.armSoftExit();
@@ -555,6 +583,7 @@ Sequence:
                 return;
             }
 
+            this._observationDeferred = false;
             this._softExitArmed = false;
             this._firstEntryLockActive = true;
             this._mandatoryLockUntil = Date.now() + mandatoryMs;
@@ -591,6 +620,34 @@ Sequence:
             }, mandatoryMs);
 
             console.log("[KADIM][STATUS] Gallery Observation Time", mandatoryMs + "ms");
+
+        },
+
+        /**
+         * Decision 026c — start Observation only after cinematic video ended,
+         * gallery ready, and camouflage fade completed.
+         */
+        beginFirstExperienceObservation() {
+
+            if (this._destroyed) return false;
+
+            if (this._firstEntryLockActive && this._autoReleaseTimer !== null) {
+                console.log("[KADIM][STATUS] Gallery Observation Time already running");
+                return false;
+            }
+
+            if (this._softExitArmed && !this._firstEntryLockActive && !this._observationDeferred) {
+                return false;
+            }
+
+            if (!this._observationDeferred && this._hasBootedOnce && this._softExitArmed) {
+                return false;
+            }
+
+            console.log("[KADIM][STATUS] Camouflage gone — starting First Experience Observation");
+            this._observationDeferred = false;
+            this.enableScrollLock();
+            return true;
 
         },
 
@@ -1792,6 +1849,7 @@ Sequence:
             this._preloadPromise = null;
             this._mandatoryLockUntil = 0;
             this._firstEntryLockActive = false;
+            this._observationDeferred = false;
             this._softExitArmed = false;
             this._firstPassDisposed = false;
             this.viewportMode = "none";

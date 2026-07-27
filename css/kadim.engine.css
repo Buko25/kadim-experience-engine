@@ -54,6 +54,8 @@ body.kadim-hero-pinned {
     perspective: 2500px;
     transform-style: preserve-3d;
     z-index: 10;
+    /* 026d: surface must not claim exclusive touch (timeline = page scroll) */
+    touch-action: pan-y;
 }
 
 #story-canvas {
@@ -65,7 +67,9 @@ body.kadim-hero-pinned {
     object-fit: cover;
     mix-blend-mode: screen;
     z-index: 5;
-    touch-action: none;
+    /* 026d: pan-y — touch must scroll the page (timeline owner), like wheel.
+       touch-action:none blocked tablet drag on the Hero surface. */
+    touch-action: pan-y;
 }
 
 .atmosphere-layer {
@@ -144,6 +148,8 @@ body.kadim-hero-pinned {
     transform-style: preserve-3d;
     will-change: transform, opacity;
     z-index: 50;
+    /* 026d: visual only — must not steal tablet touch from page scroll */
+    pointer-events: none;
 }
 
 .glass-panel {

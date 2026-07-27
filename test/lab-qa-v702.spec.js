@@ -32,9 +32,12 @@ function read(rel) {
 var hero = read("js/modules/kadim.hero.js");
 var gallery = read("js/controllers/kadim.gallery.controller.js");
 var transition = read("js/modules/kadim.transition.js");
+var transitionController = read("js/controllers/kadim.transition.controller.js");
 var phase = read("js/core/kadim.phase.js");
 var constants = read("js/core/kadim.constants.js");
 var css = read("css/kadim.gallery.transition.css");
+var engineCss = read("css/kadim.engine.css");
+var heroScenes = read("css/kadim.hero.scenes.css");
 var lab = read("test/engine-test.html");
 var scenario = read("docs/07_EXPERIENCE_SCENARIO.md");
 
@@ -110,6 +113,9 @@ console.log("\n[QA] Scenario v7 — FirstPass lifecycle");
     assert(constants.indexOf("HERO_NEAR_END_PROGRESS") !== -1 || hero.indexOf("0.55") !== -1, "near-end preload threshold");
     assert(gallery.indexOf("GALLERY_MANDATORY_LOCK_MS: 3000") !== -1 || constants.indexOf("GALLERY_MANDATORY_LOCK_MS: 3000") !== -1, "3s mandatory lock");
     assert(lab.indexOf("body:not(.kadim-stacked-mode)") !== -1, "lab fixed only in FirstPass");
+    assert(gallery.indexOf("deferObservation") !== -1, "026c Observation deferred under camouflage");
+    assert(gallery.indexOf("beginFirstExperienceObservation") !== -1, "026c beginFirstExperienceObservation");
+    assert(transitionController.indexOf("beginFirstExperienceObservation") !== -1, "026c Observation after camouflage gone");
 })();
 
 console.log("\n[QA] Scenario v7 — Stacked lifecycle + sticky handoff");
@@ -139,6 +145,13 @@ console.log("\n[QA] Hero ↔ Gallery transitions + reverse scrub");
     assert(hero.indexOf("_reverseScrubActive") !== -1, "reverse scrub flag");
     assert(constants.indexOf("REVERSE_SCRUB_MAX_STEP: 0.025") !== -1, "reverse clamp 0.025");
     assert(hero.indexOf("if (this._reverseScrubActive) return") !== -1, "timeline blocked during reverse");
+    assert(hero.indexOf("accumulatePostFinishDown") !== -1, "026c shared post-finish down intent");
+    assert(hero.indexOf("handlePostFinishTouch") !== -1, "026c touch post-finish handoff");
+    assert(hero.indexOf('addEventListener("touchmove"') !== -1, "026c touchmove on post-finish");
+    assert(/#story-canvas[\s\S]*?touch-action:\s*pan-y/.test(engineCss), "026d canvas touch-action pan-y");
+    assert(heroScenes.indexOf("pointer-events: none") !== -1 && heroScenes.indexOf("026d") !== -1, "026d scene-card pe none");
+    assert(hero.indexOf("scene cards must not intercept touch") !== -1, "026d applyPose pe none");
+    assert(lab.indexOf('pointerType !== "mouse"') !== -1, "026d lab scrub mouse-only (touch uses scroll)");
 })();
 
 console.log("\n[QA] ESC soft exit + keyboard + wheel bridges");

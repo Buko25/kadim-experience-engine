@@ -577,6 +577,20 @@ Status  : Development
 
 			const maxScroll = this.getHeroScrollMax();
 
+			// 026c: FINISHED + post-finish — convert overscroll into handoff intent (touch/trackpad)
+			if (
+				this.state === this.sceneStates.FINISHED &&
+				this._postFinishArmed &&
+				!this._handoffRequested
+			) {
+				if (window.scrollY > maxScroll) {
+					const overshoot = window.scrollY - maxScroll;
+					this.accumulatePostFinishDown(Math.max(overshoot, 16));
+					window.scrollTo(0, maxScroll);
+				}
+				return;
+			}
+
 			if (window.scrollY > maxScroll) {
 				if (event && event.type === "wheel" && event.cancelable) {
 					event.preventDefault();
@@ -811,39 +825,74 @@ Status  : Development
 
             if (!srcWidth || !srcHeight) return;
 
-            const srcRatio = srcWidth / srcHeight;
-            const destRatio = destWidth / destHeight;
+            /* 026e: profile frame scale (cover × scale). <1 = less edge crop / breathing */
+            const frameScale = this.getHeroFrameScale();
+            const cover = Math.max(destWidth / srcWidth, destHeight / srcHeight);
+            const baseScale = cover * frameScale;
 
-            let sx;
-            let sy;
-            let cropWidth;
-            let cropHeight;
+            let drawWidth = srcWidth * baseScale;
+            let drawHeight = srcHeight * baseScale;
 
-            if (srcRatio > destRatio) {
-                cropHeight = srcHeight;
-                cropWidth = srcHeight * destRatio;
-                sx = (srcWidth - cropWidth) / 2;
-                sy = 0;
-            } else {
-                cropWidth = srcWidth;
-                cropHeight = srcWidth / destRatio;
-                sx = 0;
-                sy = (srcHeight - cropHeight) / 2;
+            const spatial = this.spatial;
+            const intensity = spatial.allowed ? spatial.intensity : 0;
+            const scaleBoost = spatial.scaleBoost * intensity;
+            const spatialScale = 1 + scaleBoost;
+
+            drawWidth *= spatialScale;
+            drawHeight *= spatialScale;
+
+            const maxShiftX = Math.max(0, (drawWidth - destWidth) / 2);
+            const maxShiftY = Math.max(0, (drawHeight - destHeight) / 2);
+            const dx = (destWidth - drawWidth) / 2 - spatial.currentX * maxShiftX;
+            const dy = (destHeight - drawHeight) / 2 - spatial.currentY * maxShiftY;
+
+            if (frameScale < 1) {
+                this.context.fillStyle = "#050505";
+                this.context.fillRect(0, 0, destWidth, destHeight);
             }
-
-			const spatialDraw = this.getSpatialDrawTransform(destWidth, destHeight);
 
             this.context.drawImage(
                 image,
-                sx,
-                sy,
-                cropWidth,
-                cropHeight,
-                spatialDraw.dx,
-                spatialDraw.dy,
-                spatialDraw.drawWidth,
-                spatialDraw.drawHeight
+                0,
+                0,
+                srcWidth,
+                srcHeight,
+                dx,
+                dy,
+                drawWidth,
+                drawHeight
             );
+
+        },
+
+        /**
+         * Decision 026e — read --kadim-hero-frame-scale (Responsive owns the token).
+         */
+        getHeroFrameScale() {
+
+            if (
+                window.KadimResponsive &&
+                typeof window.KadimResponsive.heroFrameScale === "number" &&
+                window.KadimResponsive.heroFrameScale > 0
+            ) {
+                return window.KadimResponsive.heroFrameScale;
+            }
+
+            let raw = "";
+
+            try {
+                raw = window.getComputedStyle(document.documentElement)
+                    .getPropertyValue("--kadim-hero-frame-scale")
+                    .trim();
+            } catch (err) {
+                return 1;
+            }
+
+            const n = parseFloat(raw);
+
+            if (!isFinite(n) || n <= 0) return 1;
+
+            return Math.min(1, Math.max(0.8, n));
 
         },
 
@@ -1278,7 +1327,8 @@ Status  : Development
 				"translate3d(" + x + "px," + y + "px," + z + "px) " +
 				"rotateX(" + rx + "deg) rotateY(" + ry + "deg) rotateZ(" + rz + "deg) " +
 				"scale(" + scale + ")";
-			el.style.pointerEvents = pose.opacity > 0.05 ? "auto" : "none";
+			/* 026d: scene cards must not intercept touch — scroll owns the timeline */
+			el.style.pointerEvents = "none";
 
 		},
 
@@ -2109,6 +2159,7 @@ Status  : Development
 
 			this._postFinishArmed = true;
 			this._postFinishDownIntent = 0;
+			this._postFinishTouchY = null;
 			this._handoffRequested = false;
 
 			if (document.body) {
@@ -2121,7 +2172,13 @@ Status  : Development
 				this._postFinishWheelHandler = this.handlePostFinishWheel.bind(this);
 			}
 
+			if (!this._postFinishTouchHandler) {
+				this._postFinishTouchHandler = this.handlePostFinishTouch.bind(this);
+			}
+
 			window.addEventListener("wheel", this._postFinishWheelHandler, { passive: false });
+			window.addEventListener("touchstart", this._postFinishTouchHandler, { passive: true });
+			window.addEventListener("touchmove", this._postFinishTouchHandler, { passive: false });
 
 			console.log("[KADIM][STATUS] Hero pinned on last frame — await post-finish scroll");
 
@@ -2131,13 +2188,123 @@ Status  : Development
 
 			this._postFinishArmed = false;
 			this._postFinishDownIntent = 0;
+			this._postFinishTouchY = null;
 
 			if (this._postFinishWheelHandler) {
 				window.removeEventListener("wheel", this._postFinishWheelHandler);
 			}
 
+			if (this._postFinishTouchHandler) {
+				window.removeEventListener("touchstart", this._postFinishTouchHandler);
+				window.removeEventListener("touchmove", this._postFinishTouchHandler);
+			}
+
 			if (document.body) {
 				document.body.classList.remove("kadim-hero-pinned");
+			}
+
+		},
+
+		/**
+		 * Shared FirstPass post-finish down intent (wheel + touch).
+		 * Decision 026c — same threshold / handoff as wheel.
+		 */
+		accumulatePostFinishDown(delta) {
+
+			if (!this._postFinishArmed || this._handoffRequested || this._destroyed) {
+				return false;
+			}
+
+			if (this.state !== this.sceneStates.FINISHED) return false;
+
+			const firstPassDone = !!(
+				window.KadimTransitionController &&
+				window.KadimTransitionController.firstPassComplete
+			) || !!(
+				window.KadimGalleryController &&
+				window.KadimGalleryController._hasBootedOnce
+			);
+
+			if (this._firstPassDisposed || this.isStackedLifecycle()) {
+				this.disarmPostFinishScroll();
+				return false;
+			}
+
+			const downTh = (
+				window.KadimConstants &&
+				window.KadimConstants.Timing &&
+				window.KadimConstants.Timing.POST_FINISH_DOWN_THRESHOLD
+			) || 180;
+
+			this._postFinishDownIntent += delta;
+
+			if (this._postFinishDownIntent < downTh) {
+				return false;
+			}
+
+			if (firstPassDone) {
+				this.disarmPostFinishScroll();
+				if (
+					window.KadimGalleryController &&
+					typeof window.KadimGalleryController.enterInlineFromHeroReentry === "function"
+				) {
+					window.KadimGalleryController.enterInlineFromHeroReentry("hero-pinned-reentry");
+				}
+				return true;
+			}
+
+			this.requestHandoff();
+			return true;
+
+		},
+
+		handlePostFinishTouch(event) {
+
+			if (!this._postFinishArmed || this._handoffRequested || this._destroyed) {
+				return;
+			}
+
+			if (this.state !== this.sceneStates.FINISHED) return;
+
+			if (this._firstPassDisposed || this.isStackedLifecycle()) {
+				this.disarmPostFinishScroll();
+				return;
+			}
+
+			if (event.type === "touchstart") {
+				if (event.touches && event.touches[0]) {
+					this._postFinishTouchY = event.touches[0].clientY;
+				}
+				return;
+			}
+
+			if (event.type !== "touchmove" || !event.touches || !event.touches[0]) {
+				return;
+			}
+
+			if (this._postFinishTouchY === null || this._postFinishTouchY === undefined) {
+				this._postFinishTouchY = event.touches[0].clientY;
+				return;
+			}
+
+			const y = event.touches[0].clientY;
+			const delta = this._postFinishTouchY - y;
+			this._postFinishTouchY = y;
+
+			if (delta > 0) {
+				if (event.cancelable) {
+					event.preventDefault();
+				}
+				this.accumulatePostFinishDown(delta);
+				return;
+			}
+
+			if (delta < -2) {
+				if (event.cancelable) {
+					event.preventDefault();
+				}
+				this.disarmPostFinishScroll();
+				this.beginReverseScrub();
 			}
 
 		},
@@ -2154,49 +2321,14 @@ Status  : Development
 				event.preventDefault();
 			}
 
-			const downTh = (
-				window.KadimConstants &&
-				window.KadimConstants.Timing &&
-				window.KadimConstants.Timing.POST_FINISH_DOWN_THRESHOLD
-			) || 180;
-
-			const firstPassDone = !!(
-				window.KadimTransitionController &&
-				window.KadimTransitionController.firstPassComplete
-			) || !!(
-				window.KadimGalleryController &&
-				window.KadimGalleryController._hasBootedOnce
-			);
-
-			// FirstPass-only pin path — disposed after soft exit
 			if (this._firstPassDisposed || this.isStackedLifecycle()) {
 				this.disarmPostFinishScroll();
 				return;
 			}
 
 			if (event.deltaY > 0) {
-
-				this._postFinishDownIntent += event.deltaY;
-
-				if (this._postFinishDownIntent >= downTh) {
-					if (firstPassDone) {
-						this.disarmPostFinishScroll();
-						// v6.3: keep last frame visible until gallery inline covers (no black gap)
-						if (
-							window.KadimGalleryController &&
-							typeof window.KadimGalleryController.enterInlineFromHeroReentry === "function"
-						) {
-							window.KadimGalleryController.enterInlineFromHeroReentry("hero-pinned-reentry");
-						}
-
-						return;
-					}
-
-					this.requestHandoff();
-				}
-
+				this.accumulatePostFinishDown(event.deltaY);
 				return;
-
 			}
 
 			if (event.deltaY < 0) {

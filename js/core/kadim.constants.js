@@ -5,8 +5,8 @@
 KADIM EXPERIENCE ENGINE
 Module  : Constants
 File    : kadim.constants.js
-Version : 1.0.0-alpha
-Status  : Development
+Version : 7.3.0-rc1
+Status  : Release Candidate
 
 ====================================================
 */
@@ -24,7 +24,7 @@ Status  : Development
 
     const Constants = {
 
-        VERSION: "1.0.0-alpha",
+        VERSION: "7.3.0-rc1",
 
         /* ==========================================
            ENGINE STATES
@@ -192,6 +192,43 @@ Status  : Development
         },
 
         /* ==========================================
+           HERO PRESENTATION PROFILES (Decision 026e)
+           Cinematic framing targets — layout only.
+           Mapped by KadimResponsive → --kadim-hero-frame-scale.
+           Not device-model detection.
+        ========================================== */
+
+        HeroPresentation: {
+
+            /**
+             * Target visual scales (cover × scale) — design matrix.
+             * Laptop 0.98 / Tablet 0.94 are RESERVED — do NOT apply (v7.3 freeze).
+             */
+            FrameScaleTarget: {
+                desktop: 1.00,
+                laptop: 0.98,
+                tablet: 0.94,
+                largePhone: 0.91,
+                smallPhone: 0.87
+            },
+
+            /**
+             * PRODUCTION MATRIX — LOCKED (Decision 026e / v7.3 freeze).
+             * Desktop 1.00 · Laptop reserved (1.00) · Tablet validation parity (1.00)
+             * Large Phone 0.91 · Small Phone 0.87 (portrait).
+             * Do NOT apply Laptop 0.98 or Tablet 0.94.
+             */
+            FrameScaleApplied: {
+                desktop: 1.00,
+                laptop: 1.00,
+                tablet: 1.00,
+                largePhone: 0.91,
+                smallPhone: 0.87
+            }
+
+        },
+
+        /* ==========================================
            DEFAULT TIMINGS (ms)
         ========================================== */
 
@@ -243,6 +280,9 @@ Status  : Development
     Object.freeze(Constants.Events);
     Object.freeze(Constants.ExperiencePhases);
     Object.freeze(Constants.Breakpoints);
+    Object.freeze(Constants.HeroPresentation);
+    Object.freeze(Constants.HeroPresentation.FrameScaleTarget);
+    Object.freeze(Constants.HeroPresentation.FrameScaleApplied);
     Object.freeze(Constants.Timing);
 
     window.KadimConstants = Constants;

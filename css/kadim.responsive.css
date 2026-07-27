@@ -2,14 +2,15 @@
 ====================================================
 KADIM EXPERIENCE ENGINE
 File    : kadim.responsive.css
-Version : 7.2.0-phase-a (+ Decision 026a Morph Quarantine)
+Version : 7.2.0-phase-a (+ Decision 026a Morph Quarantine, 026e Hero Framing)
 Role    : Experience-Root–owned responsive layout (Host Boundary Option B)
 
 Desktop remains the visual reference.
-Only sizing / placement / type scale adapt — not UX timing or interaction model.
-Timing constants live in JS (unchanged). Morph / overlay durations stay in
-kadim.gallery.transition.css (unchanged). Soft Morph / FS geometry is NEVER
-overridden here (026a).
+Only sizing / placement / type scale / Hero frame scale adapt — not UX timing
+or interaction model. Timing constants live in JS (unchanged). Morph / overlay
+durations stay in kadim.gallery.transition.css (unchanged). Soft Morph / FS
+geometry is NEVER overridden here (026a). Hero cinematic framing token:
+--kadim-hero-frame-scale (026e).
 
 ====================================================
 */
@@ -41,6 +42,8 @@ overridden here (026a).
     --kadim-card-width: min(90%, 1100px);
     --kadim-rail-font: 11px;
     --kadim-rail-font-sm: 10px;
+    /* 026e: Hero cinematic framing (Responsive syncs from presentation profiles) */
+    --kadim-hero-frame-scale: 1;
 }
 
 /* Sealed root — mount boundary only; must NOT become a scroll trap */
@@ -318,6 +321,22 @@ body.kadim-gallery-released .kadim-galeri-wrapper {
         margin-top: 12px;
         font-size: 10px;
     }
+}
+
+/*
+  Decision 026e — Hero cinematic framing (token fallbacks).
+  JS (KadimResponsive.resolveHeroFrameScale) is the source of truth from
+  KadimConstants.HeroPresentation. Attribute rules match Applied set so
+  portrait phones breathe even before the first sync tick.
+*/
+[data-kadim-bp="large-phone"][data-kadim-orient="portrait"],
+body[data-kadim-bp="large-phone"][data-kadim-orient="portrait"] {
+    --kadim-hero-frame-scale: 0.91;
+}
+
+[data-kadim-bp="small-phone"][data-kadim-orient="portrait"],
+body[data-kadim-bp="small-phone"][data-kadim-orient="portrait"] {
+    --kadim-hero-frame-scale: 0.87;
 }
 
 /* Reduced motion: preserve durations contract elsewhere; only kill decorative pulse if present */

@@ -14,7 +14,28 @@
 <link rel="stylesheet" href="../css/kadim.hero.scenes.css">
 <link rel="stylesheet" href="../css/kadim.responsive.css">
 
+<script>
+/* Lab overrides — must run before kadim.flags.js merge */
+window.KadimFlags = {
+    LAB: true,
+    HUD: true,
+    TEST_BED: true,
+    LOG_EMIT: true,
+    LOG_STATUS: true,
+    LOG_VERBOSE: true,
+    LOG_ERRORS: true
+};
+</script>
+<script src="../js/core/kadim.flags.js"></script>
+<script src="../js/core/kadim.log-gate.js"></script>
+
 <style>
+
+html.kadim-flags-no-hud #hud,
+html.kadim-flags-no-hud #scrub-panel,
+html.kadim-flags-no-hud #lab-hint {
+    display: none !important;
+}
 
 html,
 body {
@@ -31,6 +52,19 @@ body {
     overflow-x: hidden;
 }
 
+#story-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    /* 026d: pan-y matches wheel — document scroll drives frames */
+    touch-action: pan-y;
+}
+
+#story-canvas.is-dragging {
+    cursor: grabbing;
+}
+
 #hero-stage,
 .kadim-sticky-hero {
     top: 0;
@@ -40,6 +74,7 @@ body {
     overflow: hidden;
     background: #050505;
     z-index: 90;
+    touch-action: pan-y;
 }
 
 /* FirstPass only — Stacked uses sticky from kadim.gallery.transition.css */
@@ -57,18 +92,6 @@ body:not(.kadim-stacked-mode) .kadim-sticky-hero {
 #scroll-track {
     height: 700vh;
     pointer-events: none;
-}
-
-#story-canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    cursor: grab;
-    touch-action: none;
-}
-
-#story-canvas.is-dragging {
-    cursor: grabbing;
 }
 
 #hud {
@@ -533,8 +556,10 @@ body:not(.kadim-stacked-mode) .kadim-sticky-hero {
         applyProgress(progress, true);
     });
 
+    /* 026d: mouse-only lab scrub. Touch must use pan-y → document scroll
+       (same path as wheel). Pointer capture on touch stole the gesture. */
     canvas.addEventListener("pointerdown", function (event) {
-        if (event.pointerType === "mouse" && event.button !== 0) return;
+        if (event.pointerType !== "mouse" || event.button !== 0) return;
 
         dragState.active = true;
         dragState.startY = event.clientY;
@@ -545,6 +570,20 @@ body:not(.kadim-stacked-mode) .kadim-sticky-hero {
 
     canvas.addEventListener("pointermove", function (event) {
         if (!dragState.active) return;
+
+        // 026c: after last frame, continue-down drag = post-finish handoff (touch parity with wheel)
+        if (hero.getState && hero.getState() === "FINISHED") {
+            var step = dragState.startY - event.clientY;
+            dragState.startY = event.clientY;
+            if (step > 0 && typeof hero.accumulatePostFinishDown === "function") {
+                hero.accumulatePostFinishDown(step);
+            } else if (step < -2 && hero.beginReverseScrub) {
+                endDrag(event);
+                if (hero.disarmPostFinishScroll) hero.disarmPostFinishScroll();
+                hero.beginReverseScrub();
+            }
+            return;
+        }
 
         var delta = dragState.startY - event.clientY;
         var progress = clamp01(dragState.startProgress + delta / window.innerHeight);

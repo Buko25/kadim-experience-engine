@@ -62,6 +62,8 @@ console.log("\n[QA] Responsive Phase A — constants / module");
     assert(responsive.indexOf("syncPlayCanvasViewport") !== -1, "iframe viewport sync");
     assert(responsive.indexOf("GALLERY_MANDATORY_LOCK_MS") === -1, "responsive does not redefine lock ms");
     assert(loader.indexOf("kadim-responsive") !== -1, "PHP loader enqueues responsive");
+    assert(loader.indexOf("kadim-flags") !== -1, "027: PHP loader enqueues flags");
+    assert(loader.indexOf("kadim-log-gate") !== -1, "027: PHP loader enqueues log-gate");
 })();
 
 console.log("\n[QA] Responsive Phase A — CSS ownership");
@@ -105,6 +107,28 @@ console.log("\n[QA] Decision 026a — Morph Quarantine");
     assert(responsive.indexOf('addEventListener("scroll"') === -1, "no visualViewport scroll listener");
     assert(responsive.indexOf("kadim-gallery-entering") !== -1, "detects entering class");
     assert(responsive.indexOf("_viewportTransitioning") !== -1, "detects controller morph flag");
+})();
+
+console.log("\n[QA] Decision 026e — Hero cinematic framing");
+
+(function () {
+    var hero = read("js/modules/kadim.hero.js");
+    assert(constants.indexOf("HeroPresentation") !== -1, "026e HeroPresentation constants");
+    assert(constants.indexOf("FrameScaleTarget") !== -1, "026e FrameScaleTarget matrix");
+    assert(constants.indexOf("smallPhone: 0.87") !== -1, "026e small phone target 0.87");
+    assert(constants.indexOf("largePhone: 0.91") !== -1, "026e large phone target 0.91");
+    assert(constants.indexOf("FrameScaleApplied") !== -1, "026e FrameScaleApplied set");
+    assert(responsive.indexOf("resolveHeroFrameScale") !== -1, "026e resolveHeroFrameScale");
+    assert(responsive.indexOf("--kadim-hero-frame-scale") !== -1, "026e sets CSS frame scale token");
+    assert(responsive.indexOf("heroFrameScale") !== -1, "026e getState heroFrameScale");
+    assert(css.indexOf("--kadim-hero-frame-scale") !== -1, "026e CSS token declared");
+    assert(css.indexOf('data-kadim-bp="small-phone"') !== -1, "026e small-phone attr fallback");
+    assert(hero.indexOf("getHeroFrameScale") !== -1, "026e hero reads frame scale");
+    assert(hero.indexOf("cover * frameScale") !== -1, "026e cover×frameScale draw");
+    assert(timingBlock.indexOf("GALLERY_MANDATORY_LOCK_MS: 3000") !== -1, "026e does not touch Observation ms");
+    assert(constants.indexOf("laptop: 1.00") !== -1 && constants.indexOf("FrameScaleApplied") !== -1, "027: laptop applied stays 1.00");
+    assert(lab.indexOf("kadim.flags.js") !== -1, "027: lab loads flags");
+    assert(lab.indexOf("LOG_STATUS: true") !== -1, "027: lab enables STATUS logs");
 })();
 
 console.log("\n----------------------------------------");
