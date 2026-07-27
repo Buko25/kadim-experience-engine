@@ -5,8 +5,8 @@
 KADIM EXPERIENCE ENGINE
 Module  : Loader
 File    : kadim-engine-loader.php
-Version : 1.0.0-alpha
-Status  : Development
+Version : 7.3.0-rc1
+Status  : Release Candidate
 
 ====================================================
 */
@@ -18,6 +18,37 @@ if (!defined('ABSPATH')) {
 function kadim_engine_enqueue() {
 
     $base = '/kadim-engine/';
+    $debug = defined('KADIM_DEBUG') && KADIM_DEBUG;
+
+    /*
+    ====================================================
+    FEATURE FLAGS + LOG GATE (v7.3) — must load first
+    ====================================================
+    */
+
+    wp_enqueue_script(
+        'kadim-flags',
+        $base . 'js/core/kadim.flags.js',
+        [],
+        '7.3.0-rc1',
+        true
+    );
+
+    if ($debug) {
+        wp_add_inline_script(
+            'kadim-flags',
+            'window.KadimFlags=Object.assign(window.KadimFlags||{},{LOG_STATUS:true,LOG_VERBOSE:true,LOG_EMIT:false,LOG_ERRORS:true});',
+            'before'
+        );
+    }
+
+    wp_enqueue_script(
+        'kadim-log-gate',
+        $base . 'js/core/kadim.log-gate.js',
+        ['kadim-flags'],
+        '7.3.0-rc1',
+        true
+    );
 
     /*
     ====================================================
@@ -62,7 +93,7 @@ function kadim_engine_enqueue() {
     wp_enqueue_script(
         'kadim-events',
         $base . 'js/events/kadim.events.js',
-        ['kadim-constants'],
+        ['kadim-constants', 'kadim-log-gate'],
         '1.0.0-alpha',
         true
     );
@@ -76,8 +107,8 @@ function kadim_engine_enqueue() {
 	wp_enqueue_script(
 		'kadim-constants',
 		$base . 'js/core/kadim.constants.js',
-		[],
-		'1.0.0-alpha',
+		['kadim-log-gate'],
+		'7.3.0-rc1',
 		true
 	);
 
