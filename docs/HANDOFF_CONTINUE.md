@@ -1,96 +1,86 @@
-# HANDOFF — Sohbet / Durum Özeti (İş PC → Ev PC)
+# HANDOFF — İş PC → Ev PC (v8 WordPress Staging)
 
-**Tarih:** 2026-07-24  
-**Amaç:** WIP senkron — cihaz doğrulaması eve; final v7.2 Phase A release değil.  
-**Repo:** `https://github.com/Buko25/kadim-experience-engine` · branch `main`  
-**WIP commit mesajı:** `wip: v7.2 Phase A before device validation`
+**Tarih:** 2026-07-27  
+**Amaç:** Evde WordPress staging canlı doğrulama + v8.1  
+**Repo:** `https://github.com/Buko25/kadim-experience-engine`  
+**Tag:** `v7.3.0-rc1`  
+**Branches:** `main` · `develop` · `release/v7.3.0-rc1`
 
 ---
 
-## 1. Şu an neredeyiz?
+## 1. Neredeyiz?
 
 | Katman | Durum |
 |--------|--------|
-| GitHub `main` | WIP push (bu handoff ile) — **release tag yok** |
-| v7.1 | ✅ tamam |
-| Host Boundary Option B | ✅ APPROVED (**025** / **025b**) |
-| v7.2 Phase A Responsive | ✅ kod + docs (**026**) — **final değil** |
-| 026a Morph Quarantine | ✅ |
-| 026b FS root stacking | ✅ `isolation` korunuyor; FS’te root `z-index: 50` |
-| Sonraki | **Ev PC cihaz / Desktop FS manuel doğrulama** |
+| Engine | **Feature-complete** (025–028) |
+| v7.3 RC1 | ✅ tagged |
+| v8 Staging glue | ✅ loader `KadimHost` + `wp/` mount snippets + `WP_STAGING_REPORT.md` |
+| Live WP staging smoke | ⏳ **Ev PC / staging sunucu** |
+| Feature Freeze | Aktif — redesign yok |
 
-**Cursor sohbet sync yok.** Yedek: `docs/chat-exports/2026-07-24-work-pc-session.md` (+ `.jsonl`).
+**Ownership:** WordPress = hosting · Experience Root = runtime.
 
 ---
 
-## 2. Ürün felsefesi (kilit)
+## 2. Bu oturum (özet)
 
-1. Experience Engine bağımsız; WP sadece host.  
-2. UX: `09_UX_MANIFESTO.md` — First / Return.  
-3. Soft Exit → aynı sayfada World 2.  
-4. Host: `HOST_BOUNDARY_CONTRACT.md` (Option B).
-
----
-
-## 3. Bu oturumda yapılanlar (kronoloji)
-
-1. Option B APPROVED + `HOST_BOUNDARY_CONTRACT.md` (**025b**)  
-2. Phase A Responsive: `kadim.responsive.css/js`, lab root, loader (**026**)  
-3. Return FS regresyon RCA → Morph Quarantine (**026a**)  
-4. Geometry RCA → FS root stacking (**026b**) — isolation kept  
-5. Node QA yeşil; **cihaz / headed Desktop FS doğrulama bekleniyor**
+1. v7.2: 026c lifecycle · 026d touch · 026e framing (LOCKED)  
+2. v7.3: flags, audit, RC1 docs, Decision 027–028, Git train  
+3. v8.0: WP host URI bridge, Elementor mount, staging report  
+4. GitHub push + sohbet yedeği (bu handoff)
 
 ---
 
-## 4. Kritik dokümanlar
+## 3. Kritik dosyalar
 
 | Dosya | Ne |
 |-------|-----|
 | `docs/05_PROJECT_STATUS.md` | Anlık durum |
-| `docs/04_DECISION_LOG.md` | 025–026b |
-| `docs/HOST_BOUNDARY_CONTRACT.md` | Host sözleşmesi |
-| `docs/GEOMETRY_ROOT_CAUSE.md` | FS stacking RCA + 026b |
-| `docs/RESPONSIVE_REGRESSION_REPORT.md` | Morph quarantine |
-| `docs/RESPONSIVE_REPORT_v72.md` | Phase A değişim raporu |
-| `docs/09_UX_MANIFESTO.md` | UX anayasası |
-| `docs/chat-exports/2026-07-24-work-pc-session.md` | Sohbet yedeği |
+| `docs/WP_STAGING_REPORT.md` | v8 staging durumu + checklist |
+| `docs/GIT_RELEASE_STRATEGY.md` | Branch modeli |
+| `docs/HOST_BOUNDARY_CONTRACT.md` | Option B |
+| `docs/ARCHITECTURE_CLOSURE_v73.md` | 025–027 kapanış |
+| `wp/kadim-elementor-mount.html` | Mount HTML |
+| `wp/kadim-staging-bootstrap.php` | functions.php require |
+| `kadim-engine-loader.php` | Enqueue + `KadimHost` |
+| `docs/chat-exports/2026-07-27-work-pc-session.md` | Sohbet yedeği |
 
 ---
 
-## 5. Ev PC checklist
+## 4. Ev PC checklist
 
 ```text
-1. git pull origin main
-2. docs/HANDOFF_CONTINUE.md + docs/05_PROJECT_STATUS.md oku
-3. @docs/chat-exports/2026-07-24-work-pc-session.md (bağlam)
-4. Manual: Desktop Return → gallery click → Soft Morph → FS covers World 2
-5. Soft Exit rail tıklanabilir mi? (root z-index 50 < rail 119)
-6. Node QA (opsiyonel):
-   node test/hero-reverse.spec.js
-   node test/lab-qa-v702.spec.js
-   node test/lab-responsive-v72.spec.js
+1. git fetch origin --tags
+2. git checkout release/v7.3.0-rc1   # veya main / develop (aynı RC1 + v8 glue)
+3. @docs/HANDOFF_CONTINUE.md
+4. @docs/WP_STAGING_REPORT.md
+5. @docs/05_PROJECT_STATUS.md
+6. Staging’e kadim-engine paketini koy; functions.php bootstrap
+7. Elementor mount HTML; World 2 root DIŞINDA
+8. Gallery shell’i #kadim-gallery-mount’a enjekte et (test-bed DEĞİL)
+9. WP_STAGING_REPORT checklist’i işle → v8.1 Validation
+```
+
+Node (opsiyonel):
+```text
+node test/hero-reverse.spec.js
+node test/lab-qa-v702.spec.js
+node test/lab-responsive-v72.spec.js
+node test/lab-production-v73.spec.js
 ```
 
 ---
 
-## 6. Cursor Chat Transfer (UI)
+## 5. Cursor Chat Transfer
 
-- Eklenti: `ibrahim317.cursor-chat-transfer` + `sqlite3`
-- Export Chats → `.cursor-chat.json` (isteğe bağlı; repo MD/JSONL yedek mevcut)
-- Ev: Import → Cursor **tam kapat/aç**
-
----
-
-## 7. Cursor prompt (ev)
-
-```text
-@docs/HANDOFF_CONTINUE.md @docs/GEOMETRY_ROOT_CAUSE.md @docs/05_PROJECT_STATUS.md @docs/HOST_BOUNDARY_CONTRACT.md
-WIP v7.2 Phase A — cihaz doğrulamasından devam.
-026b uygulandı (isolation kept, FS root z-index 50).
-Önce Desktop Return Fullscreen’in World 2’yi tamamen örtüp örtmediğini doğrula.
-Final release commit’i henüz değil.
-```
+- Repo yedek: `docs/chat-exports/2026-07-27-work-pc-session.md` (+ `.jsonl`)
+- İsteğe bağlı: Chat Transfer eklentisi ile `.cursor-chat.json` export/import
+- Hesap sohbet sync **yok** — Git handoff esas süreklilik
 
 ---
 
-*WIP — final Phase A release değil. Doğrulama sonrası ayrı commit.*
+## 6. Yasaklar (Freeze)
+
+- Engine redesign / timing / framing matrix / touch / SM değişiklikleri yok  
+- Laptop 0.98 / Tablet 0.94 uygulanmaz  
+- Sadece entegrasyon / host uyumu

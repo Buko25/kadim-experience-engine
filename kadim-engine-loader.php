@@ -3,10 +3,19 @@
 ====================================================
 
 KADIM EXPERIENCE ENGINE
-Module  : Loader
+Module  : Loader (WordPress host)
 File    : kadim-engine-loader.php
 Version : 7.3.0-rc1
-Status  : Release Candidate
+Status  : Release Candidate / WP Staging
+
+Host-only: resolves asset base URI + enqueues RC1 graph.
+Does NOT own Experience runtime (Host Boundary Option B).
+
+Optional wp-config / theme defines:
+  define('KADIM_ENGINE_URI', 'https://staging.example/wp-content/themes/x/kadim-engine');
+  define('KADIM_DEBUG', true); // STATUS + VERBOSE logs
+
+Filter: kadim_engine_base_uri
 
 ====================================================
 */
@@ -15,9 +24,45 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+/**
+ * Public base URI for the engine package (trailing slash).
+ * Default: /kadim-engine/ (web root alias) — RC1 lab/production convention.
+ */
+function kadim_engine_base_uri() {
+
+    if (defined('KADIM_ENGINE_URI') && KADIM_ENGINE_URI) {
+        return trailingslashit(KADIM_ENGINE_URI);
+    }
+
+    $detected = '';
+
+    /* Theme: .../themes/{theme}/kadim-engine/kadim-engine-loader.php */
+    if (function_exists('get_theme_file_uri')) {
+        $theme_candidate = get_theme_file_uri('kadim-engine/kadim-engine-loader.php');
+        if ($theme_candidate) {
+            $detected = trailingslashit(dirname($theme_candidate));
+        }
+    }
+
+    /* Plugin-style: this file lives inside the package root */
+    if (!$detected && defined('WPINC')) {
+        $detected = trailingslashit(plugins_url('', __FILE__));
+        /* If loader is not under wp-content/plugins, plugins_url still returns a usable path for this file's dir */
+    }
+
+    $base = $detected ? $detected : '/kadim-engine/';
+
+    /**
+     * @param string $base Trailing-slash engine root URI
+     */
+    return apply_filters('kadim_engine_base_uri', $base);
+
+}
+
 function kadim_engine_enqueue() {
 
-    $base = '/kadim-engine/';
+    $base = kadim_engine_base_uri();
+    $ver = '7.3.0-rc1';
     $debug = defined('KADIM_DEBUG') && KADIM_DEBUG;
 
     /*
@@ -30,9 +75,20 @@ function kadim_engine_enqueue() {
         'kadim-flags',
         $base . 'js/core/kadim.flags.js',
         [],
-        '7.3.0-rc1',
+        $ver,
         true
     );
+
+    /* Host bridge — config/asset base for non-lab pages (RC1 paths unchanged when default) */
+    $host_bridge = sprintf(
+        'window.KadimHost=Object.assign(window.KadimHost||{},%s);',
+        wp_json_encode(array(
+            'baseUri' => $base,
+            'configUrl' => $base . 'gallery.config.json',
+            'version' => $ver,
+        ))
+    );
+    wp_add_inline_script('kadim-flags', $host_bridge, 'before');
 
     if ($debug) {
         wp_add_inline_script(
@@ -46,7 +102,7 @@ function kadim_engine_enqueue() {
         'kadim-log-gate',
         $base . 'js/core/kadim.log-gate.js',
         ['kadim-flags'],
-        '7.3.0-rc1',
+        $ver,
         true
     );
 
@@ -60,33 +116,33 @@ function kadim_engine_enqueue() {
         'kadim-engine',
         $base . 'css/kadim.engine.css',
         [],
-        '1.0.0-alpha'
+        $ver
     );
 
     wp_enqueue_style(
         'kadim-gallery-transition',
         $base . 'css/kadim.gallery.transition.css',
         ['kadim-engine'],
-        '1.0.0-alpha'
+        $ver
     );
 
     wp_enqueue_style(
         'kadim-hero-scenes',
         $base . 'css/kadim.hero.scenes.css',
         ['kadim-gallery-transition'],
-        '1.0.0-alpha'
+        $ver
     );
 
     wp_enqueue_style(
         'kadim-responsive',
         $base . 'css/kadim.responsive.css',
         ['kadim-hero-scenes', 'kadim-gallery-transition', 'kadim-engine'],
-        '7.2.0-phase-a'
+        $ver
     );
 
     /*
     ====================================================
-    EVENTS
+    EVENTS / CONSTANTS / CORE
     ====================================================
     */
 
@@ -94,35 +150,23 @@ function kadim_engine_enqueue() {
         'kadim-events',
         $base . 'js/events/kadim.events.js',
         ['kadim-constants', 'kadim-log-gate'],
-        '1.0.0-alpha',
+        $ver,
         true
     );
-	
-	/*
-	====================================================
-	CONSTANTS
-	====================================================
-	*/
 
-	wp_enqueue_script(
-		'kadim-constants',
-		$base . 'js/core/kadim.constants.js',
-		['kadim-log-gate'],
-		'7.3.0-rc1',
-		true
-	);
-
-    /*
-    ====================================================
-    CORE
-    ====================================================
-    */
+    wp_enqueue_script(
+        'kadim-constants',
+        $base . 'js/core/kadim.constants.js',
+        ['kadim-log-gate'],
+        $ver,
+        true
+    );
 
     wp_enqueue_script(
         'kadim-core',
         $base . 'js/core/kadim.core.js',
         ['kadim-events', 'kadim-constants'],
-        '1.0.0-alpha',
+        $ver,
         true
     );
 
@@ -130,35 +174,23 @@ function kadim_engine_enqueue() {
         'kadim-phase',
         $base . 'js/core/kadim.phase.js',
         ['kadim-core', 'kadim-constants', 'kadim-events'],
-        '2.0.0',
+        $ver,
         true
     );
-
-    /*
-    ====================================================
-    BOOTSTRAP
-    ====================================================
-    */
 
     wp_enqueue_script(
         'kadim-bootstrap',
         $base . 'js/core/kadim.bootstrap.js',
         ['kadim-core', 'kadim-phase'],
-        '1.0.0-alpha',
+        $ver,
         true
     );
-
-    /*
-    ====================================================
-    HERO
-    ====================================================
-    */
 
     wp_enqueue_script(
         'kadim-hero-controller',
         $base . 'js/controllers/kadim.hero.controller.js',
         ['kadim-bootstrap'],
-        '1.0.0-alpha',
+        $ver,
         true
     );
 
@@ -166,21 +198,15 @@ function kadim_engine_enqueue() {
         'kadim-hero',
         $base . 'js/modules/kadim.hero.js',
         ['kadim-hero-controller'],
-        '1.0.0-alpha',
+        $ver,
         true
     );
-
-    /*
-    ====================================================
-    TRANSITION
-    ====================================================
-    */
 
     wp_enqueue_script(
         'kadim-transition-controller',
         $base . 'js/controllers/kadim.transition.controller.js',
         ['kadim-hero'],
-        '1.0.0-alpha',
+        $ver,
         true
     );
 
@@ -188,21 +214,15 @@ function kadim_engine_enqueue() {
         'kadim-transition',
         $base . 'js/modules/kadim.transition.js',
         ['kadim-transition-controller'],
-        '1.0.0-alpha',
+        $ver,
         true
     );
-
-    /*
-    ====================================================
-    GALLERY
-    ====================================================
-    */
 
     wp_enqueue_script(
         'kadim-gallery-controller',
         $base . 'js/controllers/kadim.gallery.controller.js',
         ['kadim-transition'],
-        '1.0.0-alpha',
+        $ver,
         true
     );
 
@@ -210,35 +230,23 @@ function kadim_engine_enqueue() {
         'kadim-gallery',
         $base . 'js/modules/kadim.gallery.js',
         ['kadim-gallery-controller'],
-        '1.0.0-alpha',
+        $ver,
         true
     );
-
-    /*
-    ====================================================
-    AUDIO
-    ====================================================
-    */
 
     wp_enqueue_script(
         'kadim-ses-yonetici',
         $base . 'js/utils/SesYonetici.js',
         ['kadim-gallery'],
-        '1.0.0-alpha',
+        $ver,
         true
     );
-
-    /*
-    ====================================================
-    RESPONSIVE (Experience Root — Host Boundary)
-    ====================================================
-    */
 
     wp_enqueue_script(
         'kadim-responsive',
         $base . 'js/modules/kadim.responsive.js',
         ['kadim-core', 'kadim-constants'],
-        '7.2.0-phase-a',
+        $ver,
         true
     );
 

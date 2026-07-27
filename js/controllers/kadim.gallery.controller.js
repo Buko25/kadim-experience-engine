@@ -168,6 +168,18 @@ Sequence:
 
         resolveConfigUrl() {
 
+            if (window.KadimHost && typeof window.KadimHost.configUrl === "string" && window.KadimHost.configUrl) {
+                return window.KadimHost.configUrl;
+            }
+
+            if (
+                window.KadimHost &&
+                typeof window.KadimHost.baseUri === "string" &&
+                window.KadimHost.baseUri
+            ) {
+                return String(window.KadimHost.baseUri).replace(/\/?$/, "/") + "gallery.config.json";
+            }
+
             if (
                 window.location &&
                 typeof window.location.pathname === "string" &&

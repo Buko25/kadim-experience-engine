@@ -2,13 +2,20 @@
 
 All notable changes to Kadim Experience Engine.
 
+## [Unreleased] — v8.1 WordPress Validation
+
+### Pending
+- Live staging device / navigation checklist sign-off
+
+## [8.0.0-staging-prep] — 2026-07-27
+
+### Integration only (Decision 029)
+- WP loader: dynamic base URI + `KadimHost` bridge + unified `7.3.0-rc1` asset ver
+- Gallery/Transition honor `KadimHost` for config/assets (lab defaults unchanged)
+- `wp/kadim-elementor-mount.html` + `wp/kadim-staging-bootstrap.php`
+- `docs/WP_STAGING_REPORT.md` — live smoke pending
+
 ## [Unreleased] — v8 WordPress Staging
-
-### Integration only
-- Sealed-root mount, enqueue, config, staging validation
-- No engine feature / UX / responsive redesign (Feature Freeze)
-
-## [7.3.0-rc1] — 2026-07-27
 
 ### Production readiness
 - Feature Freeze declared — no new UX / animation / responsive redesign

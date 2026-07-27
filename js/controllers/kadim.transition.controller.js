@@ -66,6 +66,18 @@ Role    : First-pass camouflage only
 
         resolveConfigUrl() {
 
+            if (window.KadimHost && typeof window.KadimHost.configUrl === "string" && window.KadimHost.configUrl) {
+                return window.KadimHost.configUrl;
+            }
+
+            if (
+                window.KadimHost &&
+                typeof window.KadimHost.baseUri === "string" &&
+                window.KadimHost.baseUri
+            ) {
+                return String(window.KadimHost.baseUri).replace(/\/?$/, "/") + "gallery.config.json";
+            }
+
             if (
                 window.location &&
                 typeof window.location.pathname === "string" &&
@@ -88,14 +100,27 @@ Role    : First-pass camouflage only
                 window.location.pathname.indexOf("/test/") !== -1
             );
 
-            if (!inLab) return url;
+            if (inLab) {
+                if (url.indexOf("/kadim-engine/assets/") === 0) {
+                    return ".." + url.replace("/kadim-engine", "");
+                }
 
-            if (url.indexOf("/kadim-engine/assets/") === 0) {
-                return ".." + url.replace("/kadim-engine", "");
+                if (url.indexOf("/assets/") === 0) {
+                    return ".." + url;
+                }
+
+                return url;
             }
 
-            if (url.indexOf("/assets/") === 0) {
-                return ".." + url;
+            /* WP host: rewrite /kadim-engine/... against KadimHost.baseUri when set */
+            if (
+                window.KadimHost &&
+                typeof window.KadimHost.baseUri === "string" &&
+                window.KadimHost.baseUri &&
+                url.indexOf("/kadim-engine/") === 0
+            ) {
+                return String(window.KadimHost.baseUri).replace(/\/?$/, "/") +
+                    url.replace(/^\/kadim-engine\//, "");
             }
 
             return url;

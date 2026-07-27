@@ -1,0 +1,28 @@
+<!--
+  Kadim Experience Engine — Elementor / WP mount snippet (v8 Staging)
+  Host Boundary Option B. Paste as HTML widget. Do NOT nest World 2 inside the root.
+
+  1) Require kadim-engine-loader.php from theme functions.php
+  2) Deploy package under theme/kadim-engine/ OR web-root /kadim-engine/
+  3) Inject gallery-shell into #kadim-gallery-mount (PHP include or existing shell injector)
+-->
+
+<!-- World 1 — sealed Experience Root -->
+<div id="kadim-experience-root" class="kadim-experience-root" data-kadim-host="experience-root">
+
+  <div class="kadim-scroll-track">
+    <div id="hero-stage" class="kadim-sticky-hero">
+      <canvas id="story-canvas" aria-label="Kadim Hero"></canvas>
+    </div>
+    <div id="scroll-track" aria-hidden="true"></div>
+  </div>
+
+  <div id="kadim-gallery-mount"></div>
+
+</div>
+<!-- /World 1 -->
+
+<!--
+  World 2 = normal Elementor / theme sections AFTER this widget (siblings outside the root).
+  Soft Exit scrolls into that content on the same page.
+-->
