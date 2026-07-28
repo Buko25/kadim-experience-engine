@@ -1,13 +1,14 @@
 <?php
 /**
- * Kadim WP Staging bootstrap (theme functions.php snippet)
+ * Legacy theme bootstrap — prefer Kadim Experience Bridge plugin instead.
  *
- * require_once get_stylesheet_directory() . '/kadim-engine/wp/kadim-staging-bootstrap.php';
+ * Recommended:
+ *   wp-content/plugins/kadim-experience-bridge/
  *
- * Or copy the require of kadim-engine-loader.php into functions.php.
+ * This file remains for theme-based requires during migration.
  *
  * Optional:
- *   define('KADIM_ENGINE_URI', get_stylesheet_directory_uri() . '/kadim-engine');
+ *   define('KADIM_ENGINE_URI', home_url('/kadim-engine'));
  *   define('KADIM_DEBUG', true); // staging only
  */
 
@@ -15,7 +16,15 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-$kadim_loader = dirname(__DIR__) . '/kadim-engine-loader.php';
+if (!defined('KADIM_ENGINE_PATH')) {
+    define('KADIM_ENGINE_PATH', trailingslashit(ABSPATH . 'kadim-engine'));
+}
+
+if (!defined('KADIM_ENGINE_URI')) {
+    define('KADIM_ENGINE_URI', trailingslashit(home_url('/kadim-engine')));
+}
+
+$kadim_loader = trailingslashit(KADIM_ENGINE_PATH) . 'kadim-engine-loader.php';
 
 if (is_readable($kadim_loader)) {
     require_once $kadim_loader;

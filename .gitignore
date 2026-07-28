@@ -3,3 +3,8 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 test/proof-black-gap-result.json
+
+# v8.0.5 Hostinger deploy artifacts (local / CI generate)
+DEPLOY_PACKAGE/
+kadim-experience-engine-*-deploy*.zip
+kadim-experience-bridge-*.zip

@@ -1,5 +1,20 @@
 "use strict";
 
+/**
+ * Export a Cursor agent transcript (.jsonl) to a portable Markdown backup.
+ *
+ * Usage:
+ *   node scripts/export-agent-chat.js <src.jsonl> <dest.md>
+ *
+ * Also writes a sibling .jsonl copy next to dest.md (same basename) when
+ * the source path differs from that sibling — so GitHub holds both formats.
+ *
+ * Example (this Work PC session):
+ *   node scripts/export-agent-chat.js ^
+ *     "%USERPROFILE%\.cursor\projects\c-kadim-experience-engine\agent-transcripts\fe7278b9-b5ba-4d8d-a95e-c2c5e811d5a2\fe7278b9-b5ba-4d8d-a95e-c2c5e811d5a2.jsonl" ^
+ *     docs/chat-exports/2026-07-28-wp-integration-session.md
+ */
+
 const fs = require("fs");
 const path = require("path");
 
@@ -7,21 +22,38 @@ const src = process.argv[2];
 const dest = process.argv[3];
 
 if (!src || !dest) {
-    console.error("Usage: node export-chat.js <src.jsonl> <dest.md>");
+    console.error(
+        "Usage: node scripts/export-agent-chat.js <src.jsonl> <dest.md>"
+    );
     process.exit(1);
 }
 
-const lines = fs.readFileSync(src, "utf8").split(/\r?\n/).filter(Boolean);
+const srcAbs = path.resolve(src);
+const destAbs = path.resolve(dest);
+
+if (!fs.existsSync(srcAbs)) {
+    console.error("Source not found:", srcAbs);
+    process.exit(1);
+}
+
+const stamp = new Date();
+const isoDate = stamp.toISOString().slice(0, 10);
+const transcriptId = path.basename(path.dirname(srcAbs));
+
+const lines = fs.readFileSync(srcAbs, "utf8").split(/\r?\n/).filter(Boolean);
 const parts = [];
 
-parts.push("# Chat Export — Kadim Experience Engine (Work PC)");
+parts.push("# Chat Export — Kadim Experience Engine");
 parts.push("");
-parts.push("**Date:** 2026-07-23");
-parts.push("**Source:** local agent-transcripts (fe7278b9…)");
+parts.push("**Date:** " + isoDate);
+parts.push("**Source transcript:** `" + transcriptId + "`");
+parts.push("**Purpose:** Portable backup (Cursor chats do not sync across accounts/PCs).");
 parts.push("");
 parts.push(
-    "Cursor sohbetleri hesaba sync olmaz. Bu dosya taşınabilir yedektir. " +
-    "Ev PC: `@docs/chat-exports/2026-07-23-work-pc-session.md` ile bağlam ver."
+    "Başka bir makinede bağlam için bu dosyayı veya kardeş `.jsonl` yedeğini aç: " +
+        "`@" +
+        path.relative(process.cwd(), destAbs).replace(/\\/g, "/") +
+        "`"
 );
 parts.push("");
 parts.push("---");
@@ -60,6 +92,7 @@ for (let i = 0; i < lines.length; i++) {
     if (!text) continue;
 
     text = text.replace(/<timestamp>[\s\S]*?<\/timestamp>\s*/g, "");
+    /* Drop giant tool payloads — keep readable dialogue */
     if (text.length > 12000) {
         text = text.slice(0, 12000) + "\n\n…[truncated]…";
     }
@@ -73,6 +106,13 @@ for (let i = 0; i < lines.length; i++) {
     parts.push("");
 }
 
-fs.mkdirSync(path.dirname(dest), { recursive: true });
-fs.writeFileSync(dest, parts.join("\n"), "utf8");
-console.log("Wrote", dest, "entries", n, "bytes", fs.statSync(dest).size);
+fs.mkdirSync(path.dirname(destAbs), { recursive: true });
+fs.writeFileSync(destAbs, parts.join("\n"), "utf8");
+
+const jsonlSibling = destAbs.replace(/\.md$/i, ".jsonl");
+if (path.resolve(jsonlSibling) !== srcAbs) {
+    fs.copyFileSync(srcAbs, jsonlSibling);
+    console.log("Copied JSONL", jsonlSibling, "bytes", fs.statSync(jsonlSibling).size);
+}
+
+console.log("Wrote", destAbs, "entries", n, "bytes", fs.statSync(destAbs).size);

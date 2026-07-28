@@ -26,7 +26,7 @@ if (!defined('ABSPATH')) {
 
 /**
  * Public base URI for the engine package (trailing slash).
- * Default: /kadim-engine/ (web root alias) — RC1 lab/production convention.
+ * Default: /kadim-engine/ (web root package) — RC1 Hostinger convention.
  */
 function kadim_engine_base_uri() {
 
@@ -36,21 +36,33 @@ function kadim_engine_base_uri() {
 
     $detected = '';
 
+    /* public_html/kadim-engine/ — prefer home URL, never plugins_url */
+    if (defined('ABSPATH')) {
+        $root_engine = wp_normalize_path(ABSPATH . 'kadim-engine');
+        $loader_dir = wp_normalize_path(dirname(__FILE__));
+        if ($loader_dir === $root_engine || strpos($loader_dir, $root_engine . '/') === 0) {
+            $detected = trailingslashit(home_url('/kadim-engine'));
+        }
+    }
+
     /* Theme: .../themes/{theme}/kadim-engine/kadim-engine-loader.php */
-    if (function_exists('get_theme_file_uri')) {
+    if (!$detected && function_exists('get_theme_file_uri')) {
         $theme_candidate = get_theme_file_uri('kadim-engine/kadim-engine-loader.php');
         if ($theme_candidate) {
             $detected = trailingslashit(dirname($theme_candidate));
         }
     }
 
-    /* Plugin-style: this file lives inside the package root */
-    if (!$detected && defined('WPINC')) {
-        $detected = trailingslashit(plugins_url('', __FILE__));
-        /* If loader is not under wp-content/plugins, plugins_url still returns a usable path for this file's dir */
+    /* Only if this loader file actually lives under wp-content/plugins */
+    if (!$detected && defined('WP_PLUGIN_DIR') && defined('WPINC')) {
+        $plugin_root = wp_normalize_path(WP_PLUGIN_DIR);
+        $loader_dir = wp_normalize_path(dirname(__FILE__));
+        if (strpos($loader_dir, $plugin_root) === 0) {
+            $detected = trailingslashit(plugins_url('', __FILE__));
+        }
     }
 
-    $base = $detected ? $detected : '/kadim-engine/';
+    $base = $detected ? $detected : trailingslashit(home_url('/kadim-engine'));
 
     /**
      * @param string $base Trailing-slash engine root URI
@@ -62,7 +74,7 @@ function kadim_engine_base_uri() {
 function kadim_engine_enqueue() {
 
     $base = kadim_engine_base_uri();
-    $ver = '7.3.0-rc1';
+    $ver = '7.3.0-rc1.1';
     $debug = defined('KADIM_DEBUG') && KADIM_DEBUG;
 
     /*

@@ -3,27 +3,52 @@
 Date: 2026-07-28
 
 ## Status
-**v8.1 — WordPress Live Validation: BLOCKED (package not on host)**
+**v8.1.1 — Production polish landed; desktop OK — final experience matrix pending**
 
-Live probe of `kadimmuhabbetler.com.tr`: site up, **no** `/kadim-engine/` assets, **no** Experience Root.  
-RC1 engine contracts still green. Cause = hosting/config — not engine.  
-Rapor: `docs/WP_VALIDATION_REPORT.md` · Decision **030**
+Live `/eserler/`: Bridge 1.0.2 + transition CSS polish (034). Desktop reportedly clean.  
+**Next:** complete final experience / device tests (FirstPass → Gallery → Soft Exit → Stacked → WP).
 
-### Framing matrix — LOCKED
+Chat backup: `docs/chat-exports/2026-07-28-wp-integration-session.md`
+
+Prior:
+**v8.1.1 — Production polish: transition video + FS gallery strip (Decision 034)**
+
+CSS-only in `kadim.gallery.transition.css` (deploy `/kadim-engine/css/`):
+1. Transition video: beat Elementor `video{width:100%}` → restore 960px logo area  
+2. FS Gallery: `100svh` parity + hide Hero while gallery-ready → no top Hero strip  
+
+Prior:
+**v8.1 — Live Production QA (audit) — Bridge 1.0.2 on `/eserler/`**
+
+Report: `docs/WP_PRODUCTION_QA_FINAL.md`  
+Live: Bridge **1.0.2** + boot/settle ✅ · quarantine CSS ❌ not in HTML · empty Elementor spacer 120px (by-design ignored in FirstPass fixed Hero)
+
+Prior:
+**v8.0.9 — Bridge Elementor first-layout settle (v1.0.2)**
+
+Architecture accepted:
+
+```text
+WordPress → Kadim Experience Bridge → /kadim-engine/ (Runtime)
 ```
-Desktop 1.00 · Laptop reserved · Tablet parity · Large Phone 0.91 · Small Phone 0.87
-```
+
+Plugin: `wp/kadim-experience-bridge/` · Docs: `docs/WP_BRIDGE_v1.md` · Decisions **031–033**
+
+### Live layout RCA (2026-07-28 `/eserler/`)
+- Runtime OK after settle; first paint: partial Hero + black band  
+- Cause: canvas measured inside Elementor boxed flex **before** `kadim-hero-active` fixed viewport  
+- Fix: Bridge **1.0.2** host CSS quarantine + post-init `resize` settle (Decision **033**)
+
+### Hostinger next
+1. Deploy Bridge **1.0.2** (`kadim-experience-bridge-1.0.2.zip`)  
+2. Elementor container: Content Width **Full Width**, padding **0** (optional, CSS covers it)  
+3. Hard-refresh `/eserler/` → first frame should fill without flash  
+4. Resume v8.1 live matrix
 
 ### Release train
 ```
-v7.3 RC1                 ✅
-v8.0 WP Staging glue     ✅ (Git)
-v8.1 WP Live Validation  ❌ blocked — deploy missing
-v8.2 Production Deploy   ⛔ NO-GO
-v9   Official Release    ⛔
+v8.0.7 Experience Bridge  ✅ v1.0.0
+v8.0.8 Bridge Hero boot   ✅ v1.0.1
+v8.0.9 Elementor layout   ✅ v1.0.2 (deploy pending)
+v8.1 WP Live Validation   ⏳ after 1.0.2 on host
 ```
-
-### Next
-1. Deploy `kadim-engine` package + loader require + Elementor mount  
-2. Confirm Network 200 for config / flags / frame / video  
-3. Re-run full device matrix → update validation report to PASS
