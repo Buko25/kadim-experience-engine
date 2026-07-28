@@ -137,6 +137,9 @@ Sequence:
 
         _firstPassDisposed: false,
 
+        /** ScrollY saved when opening FS from mid-page click — restored on soft exit */
+        _preFullscreenScrollY: null,
+
         shellElements: SHELL_ELEMENTS,
 
         getTiming(key) {
@@ -786,6 +789,24 @@ Sequence:
 
         },
 
+        /**
+         * Bug 3: one-shot align gallery root to viewport top before FS FLIP.
+         * Mid-scroll click otherwise pins FLIP at rect.top > 0 and leaves Hero strip.
+         */
+        alignGalleryRootToViewport() {
+
+            const wrapper = this.getShellElement("wrapper");
+
+            if (!wrapper) return;
+
+            const rect = wrapper.getBoundingClientRect();
+
+            if (Math.abs(rect.top) < 1) return;
+
+            window.scrollTo(0, Math.max(0, window.scrollY + rect.top));
+
+        },
+
         clearWrapperFlipStyles() {
 
             const wrapper = document.getElementById(WRAPPER_ID);
@@ -1286,9 +1307,18 @@ Sequence:
             this._upIntent = 0;
             this._softExitArmed = false;
 
+            const restoreY = this._preFullscreenScrollY;
+            this._preFullscreenScrollY = null;
+
             // Keep document slot — layout must not collapse into black void
             this.ensureGallerySlotSpacer();
-            this.scrollSlotToCenter();
+
+            if (typeof restoreY === "number") {
+                // Return to the scroll position from which FS was opened
+                window.scrollTo(0, Math.max(0, restoreY));
+            } else {
+                this.scrollSlotToCenter();
+            }
 
             const wrapper = this.getShellElement("wrapper");
 
@@ -1314,6 +1344,11 @@ Sequence:
                 self.enterInlineViewport();
 
                 window.requestAnimationFrame(function () {
+                    if (typeof restoreY === "number") {
+                        window.scrollTo(0, Math.max(0, restoreY));
+                        return;
+                    }
+
                     const wrapper = self.getShellElement("wrapper");
                     if (!wrapper) return;
                     const rect = wrapper.getBoundingClientRect();
@@ -1497,14 +1532,19 @@ Sequence:
             const self = this;
             const transitionMs = this.getTiming("VIEWPORT_TRANSITION_MS") || 750;
             const followMs = this.getTiming("SCROLL_BRIDGE_FOLLOW_MS");
-            const wrapper = this.getShellElement("wrapper");
 
             this._viewportTransitioning = true;
             this._downIntent = 0;
             this._upIntent = 0;
 
+            // Bug 3: save scroll, then align gallery root to viewport (0,0) before FLIP
+            this._preFullscreenScrollY = window.scrollY;
+            this.alignGalleryRootToViewport();
+
             // FLIP: reserve slot, pin at current rect, expand to FS
             this.ensureGallerySlotSpacer();
+
+            const wrapper = this.getShellElement("wrapper");
 
             if (wrapper) {
                 const rect = wrapper.getBoundingClientRect();
@@ -1864,6 +1904,7 @@ Sequence:
             this._observationDeferred = false;
             this._softExitArmed = false;
             this._firstPassDisposed = false;
+            this._preFullscreenScrollY = null;
             this.viewportMode = "none";
 
             console.log("[KADIM][GALLERY] Controller Destroyed");

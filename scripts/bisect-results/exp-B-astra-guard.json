@@ -1,0 +1,20 @@
+{
+  "ref": "scripts/bisect-variants/hero-exp-b-astra-guard.js",
+  "label": "exp-B-astra-guard",
+  "verdict": "BAD",
+  "metrics": {
+    "samples": 880,
+    "notReady": 185,
+    "notReadyPct": 21,
+    "lagP95": 86,
+    "lagP50": 0,
+    "paintedAdvances": 141,
+    "longTaskCount": 53,
+    "longTaskSum": 4390,
+    "longTaskMax": 692
+  },
+  "thresholds": {
+    "lagP95": 30,
+    "notReadyPct": 15
+  }
+}

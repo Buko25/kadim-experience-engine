@@ -42,6 +42,12 @@ Status  : Development
 			assetBase: "/kadim-engine/assets/img/",
 			minimumFramesToStart: 24,
 			windowRadius: 18,
+			/**
+			 * P0 Abort Policy: keep in-flight (+ nearby ready) frames beyond
+			 * the hard window so scroll does not cancel useful downloads.
+			 * sticky band = [center − (radius+extra), center + (radius+extra)]
+			 */
+			stickyInFlightExtra: 18,
 			maxConcurrentLoads: 6,
 			headerExtraOffset: 20,
 			fallbackHeaderHeight: 140,
@@ -1590,7 +1596,8 @@ Status  : Development
 					state: "empty",
 					image: null,
 					loadId: 0,
-					everLoaded: false
+					everLoaded: false,
+					_releaseAfterLoad: false
 				});
 
 			}
@@ -1612,6 +1619,39 @@ Status  : Development
 
 		},
 
+		/**
+		 * Soft keep-alive band around the hard window (P0 sticky in-flight).
+		 */
+		getStickyRange(center) {
+
+			const config = this.storyConfig;
+			const extra =
+				typeof config.stickyInFlightExtra === "number"
+					? config.stickyInFlightExtra
+					: config.windowRadius;
+			const radius = config.windowRadius + Math.max(0, extra);
+
+			let stickyMin = Math.max(0, center - radius);
+			let stickyMax = Math.min(config.frameCount - 1, center + radius);
+
+			if (!this.bootstrapReady) {
+				stickyMin = 0;
+				stickyMax = Math.max(stickyMax, config.minimumFramesToStart - 1);
+			}
+
+			return { stickyMin, stickyMax };
+
+		},
+
+		isInsideStickyRange(index, center) {
+
+			const range = this.getStickyRange(
+				typeof center === "number" ? center : this._windowCenter || 0
+			);
+			return index >= range.stickyMin && index <= range.stickyMax;
+
+		},
+
 		releaseFrame(index) {
 
 			const slot = this.frameSlots[index];
@@ -1625,6 +1665,20 @@ Status  : Development
 				return;
 			}
 
+			const center = this._windowCenter || 0;
+
+			// P0 Abort Policy: never cancel in-flight downloads on window slide.
+			// Let them finish; GC after load if still outside the sticky band.
+			if (slot.state === "loading") {
+				slot._releaseAfterLoad = true;
+				return;
+			}
+
+			// Keep nearby ready frames that scroll is likely to revisit.
+			if (slot.state === "ready" && this.isInsideStickyRange(index, center)) {
+				return;
+			}
+
 			this.cancelFrameLoad(slot);
 
 			this.loadQueue = this.loadQueue.filter(function (queuedIndex) {
@@ -1633,11 +1687,44 @@ Status  : Development
 
 		},
 
+		/**
+		 * After a sticky in-flight load completes: drop it if still far from center.
+		 */
+		finalizeStickyRelease(index) {
+
+			const slot = this.frameSlots[index];
+
+			if (!slot) return;
+
+			const wantsRelease = slot._releaseAfterLoad === true;
+			slot._releaseAfterLoad = false;
+
+			if (index === this.currentFrame) return;
+			if (!this.bootstrapReady && index < this.storyConfig.minimumFramesToStart) {
+				return;
+			}
+
+			const center = this._windowCenter || 0;
+
+			if (this.isInsideStickyRange(index, center)) {
+				return;
+			}
+
+			if (wantsRelease || slot.state === "ready") {
+				const range = this.getWindowRange(center);
+				if (index < range.windowMin || index > range.windowMax) {
+					this.cancelFrameLoad(slot);
+				}
+			}
+
+		},
+
 		cancelFrameLoad(slot) {
 
 			const wasLoading = slot.state === "loading";
 
 			slot.loadId = ++this._loadIdCounter;
+			slot._releaseAfterLoad = false;
 
 			if (slot.image) {
 				slot.image.onload = null;
@@ -1784,7 +1871,11 @@ Status  : Development
 					this.requestRender(index);
 				}
 
+				// P0: GC sticky in-flight completions that scrolled far away
+				this.finalizeStickyRelease(index);
+
 				this.processLoadQueue();
+				this.ensureTargetHasSlot();
 
 			};
 
@@ -1795,6 +1886,7 @@ Status  : Development
 				slot.state = "failed";
 				slot.image = null;
 				slot.loadId = 0;
+				slot._releaseAfterLoad = false;
 				this.failedCount++;
 				this.activeLoads--;
 
@@ -1806,11 +1898,65 @@ Status  : Development
 
 				this.emitPreloadProgress(this.bootstrapReady ? "window" : "bootstrap");
 				this.processLoadQueue();
+				this.ensureTargetHasSlot();
 
 			};
 
 			this.activeLoads++;
 			image.src = this.buildFrameUrl(index);
+
+		},
+
+		/**
+		 * P0 Concurrent Throughput: target (window center) must own a slot ASAP.
+		 * If all slots are busy, preempt the farthest in-flight load only.
+		 */
+		ensureTargetHasSlot() {
+
+			if (this._destroyed || !this.frameSlots.length) return;
+
+			const center = this._windowCenter || 0;
+			const slot = this.frameSlots[center];
+			const config = this.storyConfig;
+
+			if (!slot) return;
+			if (slot.state === "ready" || slot.state === "loading") return;
+
+			this.enqueueLoad(center);
+			this.prioritizeFrame(center);
+
+			if (this.activeLoads < config.maxConcurrentLoads) {
+				this.processLoadQueue();
+				return;
+			}
+
+			let farthest = -1;
+			let farthestDist = -1;
+
+			for (let i = 0; i < config.frameCount; i++) {
+				if (i === center) continue;
+				if (this.frameSlots[i].state !== "loading") continue;
+
+				const dist = Math.abs(i - center);
+				if (dist > farthestDist) {
+					farthestDist = dist;
+					farthest = i;
+				}
+			}
+
+			// Only preempt frames clearly farther than the hard window edge
+			if (farthest < 0 || farthestDist <= config.windowRadius) {
+				return;
+			}
+
+			this.cancelFrameLoad(this.frameSlots[farthest]);
+			this.loadQueue = this.loadQueue.filter(function (queuedIndex) {
+				return queuedIndex !== farthest;
+			});
+
+			this.enqueueLoad(center);
+			this.prioritizeFrame(center);
+			this.processLoadQueue();
 
 		},
 
@@ -1860,7 +2006,11 @@ Status  : Development
 				return Math.abs(a - center) - Math.abs(b - center);
 			});
 
+			// Target first — always
+			this.prioritizeFrame(center);
+
 			this.processLoadQueue();
+			this.ensureTargetHasSlot();
 			this.emitPreloadProgress(phase || (this.bootstrapReady ? "window" : "bootstrap"));
 
 		},
@@ -1872,6 +2022,7 @@ Status  : Development
 			this.enqueueLoad(index);
 			this.prioritizeFrame(index);
 			this.processLoadQueue();
+			this.ensureTargetHasSlot();
 
 		},
 
@@ -2068,12 +2219,19 @@ Status  : Development
 
 			this.syncScenesToProgress(progress);
 			this.syncCurtainToProgress(progress);
-			this.emitNearEndIfNeeded(progress);
 			this.syncAstraMenuVisibility(progress);
 
 			// Stacked: hold last frame and let page continue into gallery — no pin/finish lock
 			if (progress >= 1 && !this._reverseScrubActive) {
 				if (this.isStackedLifecycle()) {
+					return;
+				}
+				// LOADING/BOOT cannot transition to FINISHED — fast scroll must not spam finish()
+				if (
+					this.state !== this.sceneStates.READY &&
+					this.state !== this.sceneStates.PLAYING &&
+					this.state !== this.sceneStates.PAUSED
+				) {
 					return;
 				}
 				this.finish();
@@ -2953,6 +3111,9 @@ Status  : Development
 				);
 				return;
 			}
+
+			// Hero absolute priority: gallery preload starts at finish, not mid-scrub (037 / ff14d46)
+			this.emitNearEndIfNeeded(1);
 
 			const lastFrame = this.storyConfig.frameCount - 1;
 

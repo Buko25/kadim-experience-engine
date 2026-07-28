@@ -1,0 +1,21 @@
+{
+  "ref": "ea85862",
+  "label": "hero-touch-3",
+  "verdict": "BAD",
+  "metrics": {
+    "samples": 880,
+    "notReady": 122,
+    "notReadyPct": 13.9,
+    "lagP95": 56,
+    "lagP50": 0,
+    "paintedAdvances": 153,
+    "longTaskCount": 150,
+    "longTaskSum": 17967,
+    "longTaskMax": 3492
+  },
+  "thresholds": {
+    "lagP95": 30,
+    "notReadyPct": 15,
+    "longTaskSum": 1500
+  }
+}

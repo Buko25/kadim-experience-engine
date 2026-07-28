@@ -1,0 +1,134 @@
+{
+  "testedAt": "2026-07-28T21:02:10.795Z",
+  "url": "https://kadimmuhabbetler.com.tr/eserler/",
+  "method": "Identical live WebP + identical updateTimeline(eased progress) 22s/220 steps — preload isolation",
+  "gitFacts": {
+    "day1": "e759abb 2026-07-10 — sliding window + abort-on-release (272 JPG)",
+    "firstSameAssets": "a2f7354 2026-07-11 — 407 WebP; preload fn hashes == e759abb",
+    "neverEvict": "ff14d46 2026-07-23 — releaseFrame skips currentFrame",
+    "headEqualsFf14Preload": "2e755e7 preload hashes == ff14d46",
+    "p0Sticky": "working tree only — not in HEAD"
+  },
+  "variants": [
+    {
+      "label": "B 2e755e7 HEAD committed (live-like) FIRST",
+      "probe": {
+        "exists": true,
+        "hasUpdateTimeline": true,
+        "hasSticky": false,
+        "hasEnsure": false,
+        "neverEvictCurrent": true,
+        "windowRadius": 18,
+        "maxConcurrent": 6,
+        "frameCount": 407,
+        "stickyExtra": null
+      },
+      "abortRate": 8.4,
+      "cdp": {
+        "requests": 345,
+        "finished": 316,
+        "canceled": 29,
+        "failed": 29
+      },
+      "playback": {
+        "samples": 880,
+        "notReady": 314,
+        "notReadyPct": 35.7,
+        "lagP50": 0,
+        "lagP95": 93,
+        "lagAvg": 20.14,
+        "paintedAdvances": 106,
+        "longTaskCount": 48,
+        "longTaskMax": 757,
+        "longTaskSum": 4139,
+        "end": {
+          "state": "PLAYING",
+          "current": 398,
+          "target": 398,
+          "loaded": 303,
+          "active": 0
+        }
+      }
+    },
+    {
+      "label": "A a2f7354 (2026-07-11 earliest same 407 WebP assets) SECOND",
+      "probe": {
+        "exists": true,
+        "hasUpdateTimeline": true,
+        "hasSticky": false,
+        "hasEnsure": false,
+        "neverEvictCurrent": false,
+        "windowRadius": 18,
+        "maxConcurrent": 6,
+        "frameCount": 407,
+        "stickyExtra": null
+      },
+      "abortRate": 0,
+      "cdp": {
+        "requests": 411,
+        "finished": 411,
+        "canceled": 0,
+        "failed": 0
+      },
+      "playback": {
+        "samples": 880,
+        "notReady": 45,
+        "notReadyPct": 5.1,
+        "lagP50": 0,
+        "lagP95": 4,
+        "lagAvg": 1.39,
+        "paintedAdvances": 172,
+        "longTaskCount": 5,
+        "longTaskMax": 67,
+        "longTaskSum": 290,
+        "end": {
+          "state": "PLAYING",
+          "current": 398,
+          "target": 398,
+          "loaded": 407,
+          "active": 0
+        }
+      }
+    },
+    {
+      "label": "C working-tree P0 sticky (uncommitted) THIRD",
+      "probe": {
+        "exists": true,
+        "hasUpdateTimeline": true,
+        "hasSticky": true,
+        "hasEnsure": true,
+        "neverEvictCurrent": true,
+        "windowRadius": 18,
+        "maxConcurrent": 6,
+        "frameCount": 407,
+        "stickyExtra": 18
+      },
+      "abortRate": 8.6,
+      "cdp": {
+        "requests": 348,
+        "finished": 318,
+        "canceled": 30,
+        "failed": 30
+      },
+      "playback": {
+        "samples": 880,
+        "notReady": 315,
+        "notReadyPct": 35.8,
+        "lagP50": 0,
+        "lagP95": 100,
+        "lagAvg": 17.74,
+        "paintedAdvances": 116,
+        "longTaskCount": 62,
+        "longTaskMax": 339,
+        "longTaskSum": 4726,
+        "end": {
+          "state": "PLAYING",
+          "current": 398,
+          "target": 398,
+          "loaded": 305,
+          "active": 0
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "ref": "scripts/bisect-variants/hero-exp-c-allow-evict.js",
+  "label": "exp-C-allow-evict",
+  "verdict": "BAD",
+  "metrics": {
+    "samples": 880,
+    "notReady": 233,
+    "notReadyPct": 26.5,
+    "lagP95": 116,
+    "lagP50": 0,
+    "paintedAdvances": 127,
+    "longTaskCount": 103,
+    "longTaskSum": 13720,
+    "longTaskMax": 4399
+  },
+  "thresholds": {
+    "lagP95": 30,
+    "notReadyPct": 15
+  }
+}

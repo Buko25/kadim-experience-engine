@@ -4,7 +4,7 @@ Tags: kadim, experience, host-boundary, elementor
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.0.4
 License: GPLv2 or later
 
 Bridges WordPress to the Kadim Experience Engine at /kadim-engine/. Does not own runtime.

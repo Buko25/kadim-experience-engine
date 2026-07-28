@@ -1,5 +1,28 @@
 # DECISION LOG
 
+## 2026-07-28
+
+## 2026-07-28
+
+## 2026-07-28
+
+038: **Isolated Playback Recovery experiments (ff14d46)** — Baseline = exact `ff14d46` hero. One-change A/B on live `/eserler/`:
+- **A** disable mid-scrub `emitNearEndIfNeeded` → longTask **4076→448** (gallery competition removed); lag/notReady improved modestly but still BAD (175 / 29.9%).
+- **B** Astra `classList` only on state change → best lag/painted among singles (86 / 141); longTask unchanged; still BAD.
+- **C** allow evict currentFrame → weaker than B; still BAD.
+None restored `a2f7354` cinematic (lagP95~3, notReady~0%). **Recommend A only.** Remaining blocker: lag persists without gallery → not only near-end; next isolate remaining `ff14d46` scrub costs (Astra/never-evict) separately. Candidate A kept in WT (`emitNearEnd` on `finish()` only).
+
+037: **P0 Hero Abort Policy + Concurrent Throughput** — RCA (036 era): target not-ready driven by concurrent slots filled with network + 33% window-slide abort thrash; decode/cache/ImageBitmap/target-eviction ~0%. Fix in `kadim.hero.js` only (no windowRadius/look-ahead change): (1) sticky in-flight — never `src=""` cancel on window slide; GC after load if outside sticky band (`stickyInFlightExtra=18`); keep nearby ready frames in sticky band; (2) `ensureTargetHasSlot()` — center always queue-front; preempt farthest in-flight only if `dist > windowRadius`. Live inject measure: abort **33.3%→6.6%**, not-ready **73%→8.6%**, lag P95 **322→38**. Long tasks rose (more completed downloads) — out of P0 scope. Deploy `js/modules/kadim.hero.js`.
+
+036b: **Bridge 1.0.4 zip packaging** — 1.0.3 failed WP install on Linux (Hostinger): Windows `Compress-Archive` / `ZipFile.CreateFromDirectory` write backslash entry paths; unzip creates invalid layout → “plugin not installed”. Repack 1.0.4 with forward-slash ZipArchive entries (parity with working 1.0.1). Same BFCache/LOADING guards as 1.0.3.
+
+036: **Release Blocker — Lifecycle & BFCache** —
+- **A (LOADING finish spam):** `updateTimeline()` called `finish()` at `progress >= 1` while Hero still `LOADING` (invalid SM transition → console spam). Guard: only `finish()` from `READY|PLAYING|PAUSED`. Bridge/lab scroll skip timeline drive until those states.
+- **B (Chrome Back / BFCache):** Bridge had no `pageshow` restore; BFCache left stacking/viewport classes stale so WP content painted over Hero. Fix: `history.scrollRestoration = "manual"` + `pageshow` (`persisted`) → re-apply `setHeroViewportState`, `settleLayout`, `onScroll`; hard reload if Hero disposed.
+- Files: `kadim.hero.js`, Bridge shortcode boot (**1.0.3**), `engine-test.html`. No new state machine / Architecture Freeze intact.
+
+035: **Bug 3 — Gallery FS mid-scroll alignment** — Click-to-FS while gallery not at viewport top pinned FLIP at `rect.top > 0`, leaving Hero strip. Fix in `enterFullscreenSmooth` only: save `scrollY`, one-shot `alignGalleryRootToViewport()` before FLIP, restore scroll on soft exit. No Hero/Gallery render/algorithm change.
+
 ## 2026-07-27
 
 027: **Production Readiness / Feature Freeze (v7.3 RC1)** — No new features, UX redesign, animation changes, or responsive redesign. Production cleanup via reversible `KadimFlags` + `kadim.log-gate.js` (HUD/lab/verbose/EMIT gated; code retained). Framing matrix **LOCKED**: Desktop 1.00 · Laptop reserved · Tablet validation parity · Large Phone 0.91 · Small Phone 0.87 — do **not** apply Laptop 0.98 / Tablet 0.94. Deliverables: `PRODUCTION_AUDIT.md`, `CHANGELOG.md`, `RELEASE_NOTES.md`, `DEPLOYMENT_CHECKLIST.md`, `ROLLBACK_PLAN.md`, `VERSION.md`, `ARCHITECTURE_CLOSURE_v73.md`, `PRODUCTION_READINESS_REPORT.md`. Runtime UX unchanged. → **RC1**.

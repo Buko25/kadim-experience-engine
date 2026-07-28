@@ -1,0 +1,136 @@
+{
+  "url": "https://kadimmuhabbetler.com.tr/eserler/",
+  "testedAt": "2026-07-28T20:05:22.217Z",
+  "method": "Playwright + Chrome channel + CDP Network/Performance + in-page rAF/longtask (headless; FPS may be conservative)",
+  "navMs": 4422,
+  "boot": {
+    "bridge": "1.0.4",
+    "state": "PLAYING",
+    "loaded": 24,
+    "frames": 407,
+    "bootstrapReady": true,
+    "maxConcurrent": 6,
+    "windowRadius": 18,
+    "storyConfigKeys": [
+      "frameCount",
+      "filePrefix",
+      "fileExtension",
+      "framePad",
+      "assetBase",
+      "minimumFramesToStart",
+      "windowRadius",
+      "maxConcurrentLoads",
+      "headerExtraOffset",
+      "fallbackHeaderHeight",
+      "scenes",
+      "environment",
+      "curtain"
+    ]
+  },
+  "scrollMeta": {
+    "max": 8498,
+    "heroEndY": 8000,
+    "ih": 900
+  },
+  "passes": {
+    "slow": {
+      "name": "slow-cinematic",
+      "durationMs": 22000,
+      "steps": 220,
+      "targetY": 8000,
+      "playback": {
+        "rafN": 2912,
+        "fpsAvg": 135.6539660089351,
+        "fpsMin": 6.544502617801078,
+        "fpsP5": 71.42857142857143,
+        "fpsP50": 142.85714285714286,
+        "fpsP95": 147.0588235294275,
+        "dtP95": 14,
+        "dtMax": 152.79999999999927,
+        "lagAvg": 172.1456043956044,
+        "lagP50": 190,
+        "lagP95": 322,
+        "lagMax": 322,
+        "notReadyRatio": 0.7304258241758241,
+        "jumpEvents": 80,
+        "jumpAvg": 4.2875,
+        "longTasks": 8,
+        "longTaskMax": 220,
+        "longTaskSum": 776,
+        "end": {
+          "state": "PLAYING",
+          "progress": 1,
+          "current": 84,
+          "target": 406,
+          "loaded": 108,
+          "preloadDone": false,
+          "activeLoads": 6,
+          "queue": 13
+        }
+      },
+      "network": {
+        "webpRequests": 177,
+        "webpFail": 82,
+        "webpBytesMB": 14.53,
+        "webpAvgMs": 303.0665393217645,
+        "webpP95Ms": 603.471000213176,
+        "webpMaxMs": 681.5470000728965
+      }
+    },
+    "fast": {
+      "name": "fast-stress",
+      "durationMs": 6000,
+      "steps": 60,
+      "targetY": 8000,
+      "playback": {
+        "rafN": 1106,
+        "fpsAvg": 121.29701939566327,
+        "fpsMin": 6.002400960384206,
+        "fpsP5": 35.971223021578965,
+        "fpsP50": 142.85714285714286,
+        "fpsP95": 147.05882352950618,
+        "dtP95": 27.80000000000291,
+        "dtMax": 166.59999999999854,
+        "lagAvg": 254.7542908762421,
+        "lagP50": 309,
+        "lagP95": 388,
+        "lagMax": 388,
+        "notReadyRatio": 0.8473351400180669,
+        "jumpEvents": 0,
+        "jumpAvg": 0,
+        "longTasks": 6,
+        "longTaskMax": 705,
+        "longTaskSum": 1205,
+        "end": {
+          "state": "FINISHED",
+          "progress": 1,
+          "current": 406,
+          "target": 406,
+          "loaded": 137,
+          "preloadDone": false,
+          "activeLoads": 3,
+          "queue": 0
+        }
+      },
+      "network": {
+        "webpRequests": 368,
+        "webpFail": 168,
+        "webpBytesMB": 3.98,
+        "webpAvgMs": 213.77159586210055,
+        "webpP95Ms": 1569.3320001009852,
+        "webpMaxMs": 3469.31799990125
+      }
+    }
+  },
+  "chromeMetrics": {
+    "JSHeapUsedMB": 26.2,
+    "LayoutDuration": 0.468206,
+    "RecalcStyleDuration": 9.143017,
+    "ScriptDuration": 5.022531,
+    "TaskDuration": 22.306695
+  },
+  "verdict": {
+    "slow": "not-cinematic",
+    "fast": "not-cinematic"
+  }
+}

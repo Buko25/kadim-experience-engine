@@ -1,0 +1,21 @@
+{
+  "ref": "2e755e7582febe9a5b7a3c15948572c801a1a6e7",
+  "label": "should-skip",
+  "verdict": "BAD",
+  "metrics": {
+    "samples": 880,
+    "notReady": 394,
+    "notReadyPct": 44.8,
+    "lagP95": 248,
+    "lagP50": 1,
+    "paintedAdvances": 85,
+    "longTaskCount": 43,
+    "longTaskSum": 4030,
+    "longTaskMax": 692
+  },
+  "thresholds": {
+    "lagP95": 30,
+    "notReadyPct": 15,
+    "longTaskSum": 1500
+  }
+}

@@ -179,6 +179,16 @@ CSS;
     }
     window.__kadimBridgeHeroBooted = true;
 
+    function canDriveTimeline() {
+        if (!hero || !hero.getState) return false;
+        var state = hero.getState();
+        return (
+            state === "READY" ||
+            state === "PLAYING" ||
+            state === "PAUSED"
+        );
+    }
+
     function onScroll() {
         if (hero.isReverseScrubActive && hero.isReverseScrubActive()) return;
         if (document.body && document.body.classList.contains("kadim-hero-reverse-active")) return;
@@ -189,6 +199,7 @@ CSS;
             return;
         }
         if (hero.getState && hero.getState() === "FINISHED") return;
+        if (!canDriveTimeline()) return;
         if (typeof hero.progressFromHeroScroll === "function") {
             hero.updateTimeline(hero.progressFromHeroScroll());
         }
@@ -204,6 +215,38 @@ CSS;
         }
     }
 
+    function restoreAfterBfCache() {
+        if (!hero.initialized || hero._destroyed) {
+            window.location.reload();
+            return;
+        }
+
+        var state = hero.getState ? hero.getState() : null;
+        var firstPass = !window.KadimPhase || window.KadimPhase.isFirstPass();
+
+        if (
+            firstPass &&
+            typeof hero.setHeroViewportState === "function" &&
+            (
+                state === "LOADING" ||
+                state === "READY" ||
+                state === "PLAYING" ||
+                state === "PAUSED" ||
+                state === "FINISHED"
+            )
+        ) {
+            hero.setHeroViewportState(true, state === "FINISHED");
+        }
+
+        if (typeof history !== "undefined" && history.scrollRestoration) {
+            history.scrollRestoration = "manual";
+        }
+
+        settleLayout("bfcache-pageshow");
+        onScroll();
+        console.log("[KADIM][STATUS] Bridge BFCache restore", state);
+    }
+
     events.on("kadim:hero:ready", function () {
         hero.start();
         onScroll();
@@ -211,6 +254,17 @@ CSS;
     });
 
     window.addEventListener("scroll", onScroll, { passive: true });
+
+    if (typeof history !== "undefined" && history.scrollRestoration) {
+        history.scrollRestoration = "manual";
+    }
+
+    window.addEventListener("pageshow", function (event) {
+        if (event.persisted) {
+            restoreAfterBfCache();
+        }
+    });
+
     hero.init();
 
     /*

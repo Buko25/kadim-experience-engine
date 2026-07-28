@@ -3,7 +3,7 @@
  * Plugin Name: Kadim Experience Bridge
  * Plugin URI: https://kadimmuhabbetler.com.tr
  * Description: Bridges WordPress to the Kadim Experience Engine. Runtime is owned by /kadim-engine/ — this plugin does not redesign or control the experience.
- * Version: 1.0.2
+ * Version: 1.0.4
  * Author: Burak KOTAN
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('KADIM_BRIDGE_VERSION', '1.0.2');
+define('KADIM_BRIDGE_VERSION', '1.0.4');
 define('KADIM_BRIDGE_FILE', __FILE__);
 define('KADIM_BRIDGE_DIR', plugin_dir_path(__FILE__));
 

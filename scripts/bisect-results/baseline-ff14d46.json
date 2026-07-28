@@ -1,0 +1,20 @@
+{
+  "ref": "scripts/bisect-variants/hero-ff14d46-baseline.js",
+  "label": "baseline-ff14d46",
+  "verdict": "BAD",
+  "metrics": {
+    "samples": 880,
+    "notReady": 360,
+    "notReadyPct": 40.9,
+    "lagP95": 228,
+    "lagP50": 1,
+    "paintedAdvances": 94,
+    "longTaskCount": 45,
+    "longTaskSum": 4076,
+    "longTaskMax": 750
+  },
+  "thresholds": {
+    "lagP95": 30,
+    "notReadyPct": 15
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "testedAt": "2026-07-28T20:40:48.900Z",
+  "url": "https://kadimmuhabbetler.com.tr/eserler/",
+  "injected": {
+    "hasSticky": true,
+    "hasEnsure": true,
+    "stickyExtra": 18,
+    "windowRadius": 18
+  },
+  "method": "Live page + route-fulfill local kadim.hero.js (P0) · 22s eased scrub",
+  "baseline": {
+    "abortRate": 33.3,
+    "targetNotReady": 73,
+    "targetNotReadyRca": 68.4,
+    "lagP95": 322,
+    "longTaskMax": 220,
+    "longTaskSum": 776,
+    "smoothness": "not-cinematic"
+  },
+  "measured": {
+    "abortRate": 6.6,
+    "targetNotReady": 8.6,
+    "lagP95": 38,
+    "lagP50": 0,
+    "lagAvg": 4.029545454545454,
+    "longTaskMax": 743,
+    "longTaskSum": 3820,
+    "longTaskCount": 35,
+    "smoothness": "acceptable",
+    "cdp": {
+      "requests": 365,
+      "finished": 341,
+      "failed": 24,
+      "canceled": 24,
+      "fromCache": 0
+    },
+    "page": {
+      "samples": 880,
+      "notReady": 76,
+      "notReadyRatio": 0.08636363636363636,
+      "lagP50": 0,
+      "lagP95": 38,
+      "lagAvg": 4.029545454545454,
+      "longTaskCount": 35,
+      "longTaskMax": 743,
+      "longTaskSum": 3820,
+      "buckets": {
+        "network_download": 20,
+        "webp_decode": 0,
+        "concurrent_load_limit": 56,
+        "sliding_window_eviction": 0,
+        "other": 0
+      },
+      "end": {
+        "state": "FINISHED",
+        "current": 406,
+        "target": 406,
+        "loaded": 326,
+        "active": 0,
+        "stickyExtra": 18
+      }
+    }
+  },
+  "successCriteria": {
+    "abortRate": {
+      "target": "<10%",
+      "before": 33.3,
+      "after": 6.6,
+      "pass": true
+    },
+    "targetNotReady": {
+      "target": "<15%",
+      "before": 73,
+      "after": 8.6,
+      "pass": true
+    }
+  },
+  "comparison": {
+    "abortRate": "33.3% → 6.6%",
+    "targetNotReady": "73% → 8.6%",
+    "lagP95": "322 → 38",
+    "longTaskMax": "220 → 743",
+    "longTaskSum": "776 → 3820",
+    "smoothness": "not-cinematic → acceptable"
+  }
+}

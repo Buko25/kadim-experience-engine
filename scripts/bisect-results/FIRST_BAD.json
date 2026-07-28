@@ -1,0 +1,70 @@
+{
+  "bisect": {
+    "goodAnchor": "a2f7354",
+    "badAnchor": "2e755e7",
+    "method": "Inject hero.js per commit into live /eserler/; identical updateTimeline(eased) 22s",
+    "playbackPrimaryThresholds": {
+      "lagP95": ">=30 BAD",
+      "notReadyPct": ">=15 BAD",
+      "note": "longTaskSum alone does not define playback BAD if lag/notReady remain GOOD"
+    },
+    "results": [
+      {
+        "ref": "a2f7354",
+        "lagP95": 3,
+        "notReadyPct": 0,
+        "longTaskSum": 570,
+        "paintedAdvances": 183,
+        "verdict": "GOOD"
+      },
+      {
+        "ref": "2b03063",
+        "lagP95": 3,
+        "notReadyPct": 0,
+        "longTaskSum": 1671,
+        "paintedAdvances": 183,
+        "verdict": "GOOD",
+        "note": "longTask rose but lag/notReady/painted identical to a2f7354 — not first playback BAD"
+      },
+      {
+        "ref": "ff14d46",
+        "lagP95": 77,
+        "notReadyPct": 18.3,
+        "longTaskSum": 18051,
+        "paintedAdvances": 144,
+        "verdict": "BAD",
+        "firstBad": true
+      },
+      {
+        "ref": "ea85862",
+        "lagP95": 56,
+        "notReadyPct": 13.9,
+        "longTaskSum": 17967,
+        "paintedAdvances": 153,
+        "verdict": "BAD"
+      },
+      {
+        "ref": "bdfb852",
+        "lagP95": 77,
+        "notReadyPct": 17.8,
+        "longTaskSum": 17653,
+        "paintedAdvances": 143,
+        "verdict": "BAD"
+      },
+      {
+        "ref": "2e755e7",
+        "lagP95": 77,
+        "notReadyPct": 32,
+        "longTaskSum": 16405,
+        "paintedAdvances": 115,
+        "verdict": "BAD"
+      }
+    ],
+    "firstBadCommit": {
+      "hash": "ff14d46ece89e051121480f5bb51553bfc4129c2",
+      "short": "ff14d46",
+      "date": "2026-07-23 00:13:09 +0300",
+      "subject": "Ship stacked FirstPass/Stacked lifecycle and sticky gallery handoff."
+    }
+  }
+}

@@ -1,0 +1,56 @@
+[
+    {
+        "ref":  "a2f7354",
+        "verdict":  "GOOD",
+        "lagP95":  3,
+        "notReady":  0,
+        "longTaskSum":  570,
+        "painted":  183,
+        "exit":  0
+    },
+    {
+        "ref":  "2b03063",
+        "verdict":  "BAD",
+        "lagP95":  3,
+        "notReady":  0,
+        "longTaskSum":  1671,
+        "painted":  183,
+        "exit":  2
+    },
+    {
+        "ref":  "ff14d46",
+        "verdict":  "BAD",
+        "lagP95":  77,
+        "notReady":  18.3,
+        "longTaskSum":  18051,
+        "painted":  144,
+        "exit":  2
+    },
+    {
+        "ref":  "ea85862",
+        "verdict":  "BAD",
+        "lagP95":  56,
+        "notReady":  13.9,
+        "longTaskSum":  17967,
+        "painted":  153,
+        "exit":  2
+    },
+    {
+        "ref":  "bdfb852",
+        "verdict":  "BAD",
+        "lagP95":  77,
+        "notReady":  17.8,
+        "longTaskSum":  17653,
+        "painted":  143,
+        "exit":  2
+    },
+    {
+        "ref":  "2e755e7",
+        "verdict":  "BAD",
+        "lagP95":  77,
+        "notReady":  32,
+        "longTaskSum":  16405,
+        "painted":  115,
+        "exit":  2
+    }
+]

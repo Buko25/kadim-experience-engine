@@ -1,0 +1,21 @@
+{
+  "ref": "HEAD",
+  "label": "HEAD-committed-baseline",
+  "verdict": "BAD",
+  "metrics": {
+    "samples": 880,
+    "notReady": 324,
+    "notReadyPct": 36.8,
+    "lagP95": 100,
+    "lagP50": 0,
+    "paintedAdvances": 106,
+    "longTaskCount": 146,
+    "longTaskSum": 18310,
+    "longTaskMax": 3465
+  },
+  "thresholds": {
+    "lagP95": 30,
+    "notReadyPct": 15,
+    "longTaskSum": 1500
+  }
+}

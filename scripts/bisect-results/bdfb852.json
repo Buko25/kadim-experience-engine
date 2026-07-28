@@ -1,0 +1,21 @@
+{
+  "ref": "bdfb852",
+  "label": "hero-touch-4",
+  "verdict": "BAD",
+  "metrics": {
+    "samples": 880,
+    "notReady": 157,
+    "notReadyPct": 17.8,
+    "lagP95": 77,
+    "lagP50": 0,
+    "paintedAdvances": 143,
+    "longTaskCount": 147,
+    "longTaskSum": 17653,
+    "longTaskMax": 3471
+  },
+  "thresholds": {
+    "lagP95": 30,
+    "notReadyPct": 15,
+    "longTaskSum": 1500
+  }
+}

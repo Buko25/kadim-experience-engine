@@ -474,6 +474,11 @@ body:not(.kadim-stacked-mode) .kadim-sticky-hero {
             return;
         }
         if (hero.getState && hero.getState() === "FINISHED") return;
+        // LOADING/BOOT: do not drive finish via scroll (Release Blocker A)
+        if (hero.getState) {
+            var st = hero.getState();
+            if (st !== "READY" && st !== "PLAYING" && st !== "PAUSED") return;
+        }
         applyProgress(progressFromScroll(), false);
     }
 

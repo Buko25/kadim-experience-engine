@@ -9,6 +9,13 @@
  * Also writes a sibling .jsonl copy next to dest.md (same basename) when
  * the source path differs from that sibling — so GitHub holds both formats.
  *
+ * IMPORTANT — Cursor Chat Transfer:
+ *   Output .md / .jsonl are NOT importable via "Import Chats".
+ *   That extension only accepts *.cursor-chat.json (allComposers/composers/bubbles)
+ *   produced by its own Export on the machine where the chat lives.
+ *   Use @docs/chat-exports/*.md for cross-PC context instead.
+ *   See docs/chat-exports/README.md.
+ *
  * Example (this Work PC session):
  *   node scripts/export-agent-chat.js ^
  *     "%USERPROFILE%\.cursor\projects\c-kadim-experience-engine\agent-transcripts\fe7278b9-b5ba-4d8d-a95e-c2c5e811d5a2\fe7278b9-b5ba-4d8d-a95e-c2c5e811d5a2.jsonl" ^

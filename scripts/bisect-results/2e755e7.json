@@ -1,0 +1,21 @@
+{
+  "ref": "2e755e7",
+  "label": "anchor-BAD-candidate",
+  "verdict": "BAD",
+  "metrics": {
+    "samples": 880,
+    "notReady": 282,
+    "notReadyPct": 32,
+    "lagP95": 77,
+    "lagP50": 0,
+    "paintedAdvances": 115,
+    "longTaskCount": 121,
+    "longTaskSum": 16405,
+    "longTaskMax": 3457
+  },
+  "thresholds": {
+    "lagP95": 30,
+    "notReadyPct": 15,
+    "longTaskSum": 1500
+  }
+}

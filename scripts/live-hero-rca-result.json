@@ -1,0 +1,168 @@
+{
+  "url": "https://kadimmuhabbetler.com.tr/eserler/",
+  "testedAt": "2026-07-28T20:15:01.004Z",
+  "method": "22s scrub · per-step classify · CDP Network finish marks · concurrent busy split",
+  "config": {
+    "windowRadius": 18,
+    "maxConcurrent": 6
+  },
+  "facts": {
+    "imageBitmapUsed": false,
+    "browserCacheHitsCDP": 0,
+    "abortCancelRate": 33.3,
+    "webpRequests": 231,
+    "webpFinished": 148,
+    "webpCanceled": 77,
+    "cdpNetMsAvg": 326.89480406131497,
+    "cdpNetMsP95": 753.002000041306,
+    "encodedMB": 24.53,
+    "neverLoadedShareOfNotReady": 100,
+    "everLoadedThenMissing": 0,
+    "avgLagFrames": 95.1
+  },
+  "immediateBlockerPercent": {
+    "Network": 13.8,
+    "Browser cache": 0,
+    "WebP decode": 0,
+    "ImageBitmap": 0,
+    "Sliding window eviction": 0,
+    "Scheduler": 0,
+    "Concurrent load limit": 86.2,
+    "Abort policy": 0,
+    "Prioritization": 0,
+    "Other": 0
+  },
+  "concurrentSlotsBusyWith": {
+    "network": 100,
+    "decode": 0,
+    "unknown": 0
+  },
+  "causalPercent_redistributed": {
+    "Network": 100,
+    "Browser cache": 0,
+    "WebP decode": 0,
+    "ImageBitmap": 0,
+    "Sliding window eviction": 0,
+    "Scheduler": 0,
+    "Concurrent load limit": 0,
+    "Abort policy": 0,
+    "Prioritization": 0,
+    "Other": 0
+  },
+  "successfulLoadTimeBudget": {
+    "networkShare": null,
+    "decodeShare": null,
+    "netMsAvg": null,
+    "decodeMsAvg": null,
+    "totalMsAvg": 330.7552000026703,
+    "sampleN": 0,
+    "note": "decode = Image load event after CDP/network finish mark"
+  },
+  "raw": {
+    "samples": 880,
+    "notReady": 602,
+    "A": {
+      "sliding_window_eviction": 0,
+      "network_download": 83,
+      "webp_decode": 0,
+      "network_error": 0,
+      "browser_cache": 0,
+      "concurrent_load_limit": 519,
+      "prioritization": 0,
+      "scheduler": 0,
+      "abort_reloading": 0,
+      "imagebitmap": 0,
+      "other": 0
+    },
+    "activeBusy": {
+      "network": 3114,
+      "decode": 0,
+      "unknown": 0,
+      "count": 519
+    },
+    "everLoadedMissing": 0,
+    "neverLoaded": 602,
+    "avgLag": 95.07308970099668,
+    "imageBitmapUsed": false,
+    "loads": {
+      "started": 208,
+      "completed": 125,
+      "aborted": 77,
+      "errored": 201,
+      "cacheHits": 0,
+      "netMsAvg": null,
+      "netMsP95": null,
+      "decodeMsAvg": null,
+      "decodeMsP95": null,
+      "totalMsAvg": 330.7552000026703,
+      "totalMsP95": 771.5,
+      "decodeSampleN": 0
+    },
+    "end": {
+      "state": "PLAYING",
+      "current": 294,
+      "target": 406,
+      "loaded": 144,
+      "active": 6,
+      "queue": 13,
+      "center": 406
+    },
+    "config": {
+      "windowRadius": 18,
+      "maxConcurrent": 6
+    }
+  },
+  "interpretation": {
+    "primary": [
+      "Network",
+      100
+    ],
+    "secondary": [
+      "Browser cache",
+      0
+    ],
+    "ranked": [
+      [
+        "Network",
+        100
+      ],
+      [
+        "Browser cache",
+        0
+      ],
+      [
+        "WebP decode",
+        0
+      ],
+      [
+        "ImageBitmap",
+        0
+      ],
+      [
+        "Sliding window eviction",
+        0
+      ],
+      [
+        "Scheduler",
+        0
+      ],
+      [
+        "Concurrent load limit",
+        0
+      ],
+      [
+        "Abort policy",
+        0
+      ],
+      [
+        "Prioritization",
+        0
+      ],
+      [
+        "Other",
+        0
+      ]
+    ],
+    "doNotChangeWindowYet": "Target is almost never outside the window (window tracks target). Increasing windowRadius alone does not address the dominant blocker until concurrent/network capacity is understood."
+  }
+}

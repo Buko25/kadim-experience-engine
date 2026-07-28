@@ -1,0 +1,21 @@
+{
+  "ref": "a2f7354",
+  "label": "anchor-GOOD-candidate",
+  "verdict": "GOOD",
+  "metrics": {
+    "samples": 880,
+    "notReady": 0,
+    "notReadyPct": 0,
+    "lagP95": 3,
+    "lagP50": 0,
+    "paintedAdvances": 183,
+    "longTaskCount": 10,
+    "longTaskSum": 570,
+    "longTaskMax": 64
+  },
+  "thresholds": {
+    "lagP95": 30,
+    "notReadyPct": 15,
+    "longTaskSum": 1500
+  }
+}

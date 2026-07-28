@@ -1,0 +1,20 @@
+{
+  "ref": "scripts/bisect-variants/hero-exp-a-no-near-end.js",
+  "label": "exp-A-no-near-end",
+  "verdict": "BAD",
+  "metrics": {
+    "samples": 880,
+    "notReady": 263,
+    "notReadyPct": 29.9,
+    "lagP95": 175,
+    "lagP50": 0,
+    "paintedAdvances": 118,
+    "longTaskCount": 6,
+    "longTaskSum": 448,
+    "longTaskMax": 163
+  },
+  "thresholds": {
+    "lagP95": 30,
+    "notReadyPct": 15
+  }
+}
