@@ -1,5 +1,7 @@
 node_modules/
 npm-debug.log*
+package.json
+package-lock.json
 .DS_Store
 Thumbs.db
 test/proof-black-gap-result.json
@@ -8,3 +10,6 @@ test/proof-black-gap-result.json
 DEPLOY_PACKAGE/
 kadim-experience-engine-*-deploy*.zip
 kadim-experience-bridge-*.zip
+
+# local live inject snapshot (regenerate via measure script)
+scripts/bisect-variants/hero-live-deployed.js
