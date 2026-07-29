@@ -1,9 +1,13 @@
 # Handoff — 2026-07-28 gece (Playback Recovery WIP)
 
-**Repo:** `kadim-experience-engine` · branch: `develop` (WIP — temiz release değil)  
-**Amaç:** Yarın iş PC’de kaldığımız yerden devam.
+> **SUPERSEDED for release action by Decision 039 (2026-07-29).**  
+> Do **not** deploy this WIP to live. Keep as technical reference only.  
+> Active policy: live hold + multi-device testing until a repeatable perceived failure.
 
-## Durum özeti
+**Repo:** `kadim-experience-engine` · branch: `develop`  
+**Status:** Playback recovery investigation archived as reference — live unchanged.
+
+## Durum özeti (gece — historical)
 
 Cinematic Hero henüz geri gelmedi. Bisect + Decision 038 deneyleri bitti; **Candidate A** tutuldu, kalan blocker açık.
 
@@ -25,10 +29,15 @@ Cinematic Hero henüz geri gelmedi. Bisect + Decision 038 deneyleri bitti; **Can
 **Tek öneri: Experiment A.**  
 `a2f7354` sinematik seviyesine **hiçbiri** ulaşmadı.
 
-### Kalan blocker
+### Kalan blocker (historical)
 
 Exp A long task’ı GOOD seviyesine indirdi (gallery mid-scrub rekabeti gitti) ama **lag/not-ready yüksek kaldı**.  
-Yani gallery preload tek başına lag’in tek nedeni değil. Sırada: `ff14d46` içindeki kalan scrub maliyetlerini **tek tek** izole et (Astra guard, never-evict) — birleştirmeden.
+Yani gallery preload tek başına lag’in tek nedeni değil.
+
+### 2026-07-29 work PC update
+
+Same measure script on live: home absolute BAD **not reproduced**; live deployed **GOOD**.  
+See Decision **039** + `scripts/bisect-results/WORKPC_COMPARE_2026-07-29.json`.
 
 ### Working tree’de ne var (WIP)
 
@@ -40,16 +49,13 @@ Yani gallery preload tek başına lag’in tek nedeni değil. Sırada: `ff14d46`
 Bridge **1.0.4**: BFCache `pageshow` restore + LOADING scroll guard  
 Zip: `kadim-experience-bridge-1.0.4.zip` (forward-slash paths)
 
-### Yarın iş PC checklist
+### Checklist (superseded by 039)
 
-1. `git pull` develop (WIP)
-2. Deploy henüz “temiz release” değil — özellikle `kadim.hero.js` live’a atmadan önce A/B doğrula
-3. Sonraki iterasyon: Exp B’yi **ayrı** dene (Astra guard only) — gerekirse Exp A üzerine, ama önce tek değişken
-4. Hedef soru: “`a2f7354` gibi hissettiriyor mu?” → hayırsa devam
-5. Ölçüm scriptleri:
-   - `scripts/live-hero-bisect-measure.mjs`
-   - `scripts/live-hero-regression-ab.mjs`
-   - `scripts/bisect-variants/` (A/B/C dosyaları)
+1. `git pull` develop  
+2. **Do not deploy** playback WIP to live  
+3. Multi-device experience tests only  
+4. If perceived fail → log + then fix track  
+5. Measure scripts remain for reference under `scripts/live-hero-*.mjs`
 
 ### Bilerek yapılmayanlar
 

@@ -1,8 +1,8 @@
 # DECISION LOG
 
-## 2026-07-28
+## 2026-07-29
 
-## 2026-07-28
+039: **Live hold — no playback deploy until perceived multi-device fail** — Work PC re-ran home bisect protocol (`live-hero-bisect-measure.mjs`) on live `/eserler/`. Home-night BAD absolute numbers **not reproduced**: live deployed + `2e755e7` + `ff14d46` all **GOOD** vs thresholds (lagP95&lt;30, notReady&lt;15%). `a2f7354` still best (lag~3, NR~0%) — relative gap remains but below gate. **Policy:** do **not** change live (no Hero/Bridge WIP deploy). Continue experience tests across environments/devices/networks. Only open a fix track when a **repeatable perceived** issue is logged (device, browser, cold/warm, steps). Evidence: `scripts/bisect-results/WORKPC_COMPARE_2026-07-29.json`. Playback WIP (`aa2bd84` / 036–038) stays reference, not release.
 
 ## 2026-07-28
 

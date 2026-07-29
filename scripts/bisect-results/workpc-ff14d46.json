@@ -1,0 +1,20 @@
+{
+  "ref": "ff14d46",
+  "label": "workpc-ff14d46",
+  "verdict": "GOOD",
+  "metrics": {
+    "samples": 880,
+    "notReady": 69,
+    "notReadyPct": 7.8,
+    "lagP95": 22,
+    "lagP50": 0,
+    "paintedAdvances": 166,
+    "longTaskCount": 11,
+    "longTaskSum": 2730,
+    "longTaskMax": 1452
+  },
+  "thresholds": {
+    "lagP95": 30,
+    "notReadyPct": 15
+  }
+}

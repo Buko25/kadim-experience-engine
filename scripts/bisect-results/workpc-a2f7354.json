@@ -1,0 +1,20 @@
+{
+  "ref": "a2f7354",
+  "label": "workpc-a2f7354",
+  "verdict": "GOOD",
+  "metrics": {
+    "samples": 880,
+    "notReady": 0,
+    "notReadyPct": 0,
+    "lagP95": 3,
+    "lagP50": 0,
+    "paintedAdvances": 183,
+    "longTaskCount": 4,
+    "longTaskSum": 303,
+    "longTaskMax": 110
+  },
+  "thresholds": {
+    "lagP95": 30,
+    "notReadyPct": 15
+  }
+}

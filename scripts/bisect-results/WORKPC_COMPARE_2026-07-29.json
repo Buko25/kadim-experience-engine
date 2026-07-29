@@ -1,0 +1,19 @@
+{
+  "date": "2026-07-29",
+  "machine": "work-pc",
+  "url": "https://kadimmuhabbetler.com.tr/eserler/",
+  "protocol": "live-hero-bisect-measure.mjs (22s eased updateTimeline, 880 samples)",
+  "thresholds": { "lagP95": 30, "notReadyPct": 15 },
+  "note": "Same script as home bisect. Absolute BAD from home night not reproduced; relative gap a2f7354 vs ff14d46+ remains.",
+  "homeNight": {
+    "a2f7354": { "verdict": "GOOD", "lagP95": 3, "notReadyPct": 0, "painted": 183, "longTaskSum": 570 },
+    "ff14d46": { "verdict": "BAD", "lagP95": 77, "notReadyPct": 18.3, "painted": 144, "longTaskSum": 18051 },
+    "2e755e7": { "verdict": "BAD", "lagP95": 77, "notReadyPct": 32, "painted": 115, "longTaskSum": 16405 }
+  },
+  "workPcNow": {
+    "a2f7354": { "verdict": "GOOD", "lagP95": 3, "notReadyPct": 0, "painted": 183, "longTaskSum": 303 },
+    "ff14d46": { "verdict": "GOOD", "lagP95": 22, "notReadyPct": 7.8, "painted": 166, "longTaskSum": 2730 },
+    "2e755e7": { "verdict": "GOOD", "lagP95": 19, "notReadyPct": 7.8, "painted": 167, "longTaskSum": 2925 },
+    "liveDeployed": { "verdict": "GOOD", "lagP95": 25, "notReadyPct": 8.3, "painted": 165, "longTaskSum": 3053 }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "ref": "scripts/bisect-variants/hero-live-deployed.js",
+  "label": "workpc-live-deployed",
+  "verdict": "GOOD",
+  "metrics": {
+    "samples": 880,
+    "notReady": 73,
+    "notReadyPct": 8.3,
+    "lagP95": 25,
+    "lagP50": 0,
+    "paintedAdvances": 165,
+    "longTaskCount": 14,
+    "longTaskSum": 3053,
+    "longTaskMax": 1547
+  },
+  "thresholds": {
+    "lagP95": 30,
+    "notReadyPct": 15
+  }
+}

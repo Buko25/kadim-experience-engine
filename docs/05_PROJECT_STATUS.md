@@ -1,30 +1,28 @@
 # PROJECT STATUS
 
-Date: 2026-07-28
+Date: 2026-07-29
 
 ## Status
-**v8.1.6 — Decision 038 experiments (WIP — cinematic NOT restored)**
+**v8.1.7 — LIVE HOLD (Decision 039) — no playback changes on production**
 
-First bad commit for playback: **`ff14d46`** (bisect).
+### Active policy (Cursor / any PC must follow)
+1. **Do not deploy** Hero/Bridge playback WIP to live.
+2. Continue **multi-device / multi-environment** experience tests only.
+3. Open a fix track **only** when a **repeatable perceived** issue is logged.
+4. Home-night bisect (`ff14d46` first-bad, Candidate A) remains **reference**, not a release mandate.
 
-Isolated live A/B vs ff14d46 baseline:
+### Work PC re-measure (same script as home)
+| Variant | Home night | Work PC now |
+|---|---|---|
+| `a2f7354` | GOOD lag 3 / NR 0% | GOOD lag 3 / NR 0% |
+| `ff14d46` | BAD lag 77 / NR 18% | GOOD lag 22 / NR 8% |
+| `2e755e7` | BAD lag 77 / NR 32% | GOOD lag 19 / NR 8% |
+| Live deployed | — | GOOD lag 25 / NR 8% |
 
-| Exp | Lag P95 | Not-ready | Long task Σ | Painted | Keep? |
-|---|---:|---:|---:|---:|---|
-| Baseline ff14d46 | 228 | 40.9% | 4076 | 94 | — |
-| **A no mid-scrub near-end** | 175 | 29.9% | **448** | 118 | **Candidate A** |
-| B Astra classList guard | 86 | 21% | 4390 | 141 | no (alone) |
-| C allow-evict current | 116 | 26.5% | 13720 | 127 | no |
-
-**Recommend A only.** Cinematic `a2f7354` (lag~3, NR~0%) **not restored**.  
-Remaining blocker: lag persists after gallery mid-scrub preload removed → next isolate remaining `ff14d46` scrub costs separately.
-
-WT currently: P0 sticky (037) + near-end deferred to `finish()` (038-A).
-
-**WIP — not a clean release.** Continue on work PC.
+Evidence: `scripts/bisect-results/WORKPC_COMPARE_2026-07-29.json` · Decision **039**
 
 Prior:
-**v8.1.5 — P0 Hero Abort + Concurrent Throughput (Decision 037)**
+**v8.1.6 — Decision 038 experiments (WIP — cinematic NOT restored)**
 
 `kadim.hero.js` only:
 - Sticky in-flight (no window-slide abort; sticky band = radius+18)
