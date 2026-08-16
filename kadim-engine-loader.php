@@ -5,7 +5,7 @@
 KADIM EXPERIENCE ENGINE
 Module  : Loader (WordPress host)
 File    : kadim-engine-loader.php
-Version : 7.3.0-rc1
+Version : 7.3.0-rc1.4
 Status  : Release Candidate / WP Staging
 
 Host-only: resolves asset base URI + enqueues RC1 graph.
@@ -74,7 +74,7 @@ function kadim_engine_base_uri() {
 function kadim_engine_enqueue() {
 
     $base = kadim_engine_base_uri();
-    $ver = '7.3.0-rc1.1';
+    $ver = '7.3.0-rc1.4';
     $debug = defined('KADIM_DEBUG') && KADIM_DEBUG;
 
     /*

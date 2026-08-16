@@ -140,6 +140,18 @@ Sequence:
         /** ScrollY saved when opening FS from mid-page click — restored on soft exit */
         _preFullscreenScrollY: null,
 
+        _gpuParked: false,
+
+        _parkObs: null,
+
+        _approachObs: null,
+
+        _gpuMsgBound: false,
+
+        _bootGen: 0,
+
+        _fsPending: null,
+
         shellElements: SHELL_ELEMENTS,
 
         getTiming(key) {
@@ -268,6 +280,263 @@ Sequence:
 
         },
 
+        postGpuCommand(type) {
+
+            const frame = this.getShellElement("frame") || this._frame;
+
+            if (!frame || !frame.contentWindow) return;
+
+            let target = "*";
+            try {
+                if (frame.src && frame.src.indexOf("about:blank") === -1) {
+                    target = new URL(frame.src, window.location.href).origin;
+                }
+            } catch (error) {
+                target = "*";
+            }
+
+            try {
+                frame.contentWindow.postMessage({
+                    source: "kadim-experience-engine",
+                    type: type
+                }, target);
+            } catch (error2) {
+                // ignore
+            }
+
+        },
+
+        isFrameBlank() {
+
+            const frame = this.getShellElement("frame") || this._frame;
+
+            if (!frame) return true;
+
+            const src = frame.getAttribute("src") || frame.src || "";
+
+            return !src || src.indexOf("about:blank") !== -1;
+
+        },
+
+        isGallerySceneReady() {
+
+            return !this._gpuParked && this._iframeReady && !this.isFrameBlank();
+
+        },
+
+        canApproachPreload() {
+
+            if (!this._hasBootedOnce) return false;
+            if (this.viewportMode === "fullscreen") return false;
+            if (this._viewportTransitioning) return false;
+            if (this.viewportMode !== "inline" && !this.isStackedLifecycle()) return false;
+            return true;
+
+        },
+
+        captureGalleryCover() {
+
+            const wrapper = this.getShellElement("wrapper");
+            const frame = this.getShellElement("frame") || this._frame;
+
+            if (!wrapper || !frame) return;
+
+            try {
+                const doc = frame.contentDocument;
+                const canvas = doc && doc.querySelector("canvas");
+
+                if (!canvas || !canvas.width || !canvas.height) return;
+
+                const url = canvas.toDataURL("image/jpeg", 0.72);
+
+                if (!url || url.length < 64) return;
+
+                wrapper.style.setProperty("--kadim-gallery-cover", "url(\"" + url + "\")");
+                wrapper.classList.add("kadim-gallery-has-cover");
+            } catch (error) {
+                // same-origin only; keep last cover or CSS fallback
+            }
+
+        },
+
+        showGpuCover(waiting) {
+
+            const wrapper = this.getShellElement("wrapper");
+
+            if (!wrapper) return;
+
+            wrapper.classList.add("kadim-gallery-gpu-parked");
+            wrapper.classList.toggle("kadim-gallery-gpu-waiting", !!waiting);
+            wrapper.classList.add("is-visible");
+
+            if (waiting) {
+                wrapper.classList.remove("is-loaded");
+            }
+
+        },
+
+        hideGpuCover() {
+
+            const wrapper = this.getShellElement("wrapper");
+
+            if (!wrapper) return;
+
+            wrapper.classList.remove("kadim-gallery-gpu-parked", "kadim-gallery-gpu-waiting");
+            wrapper.classList.add("is-loaded");
+
+        },
+
+        parkGalleryGpu(reason) {
+
+            if (this.viewportMode === "fullscreen") return;
+            if (this._viewportTransitioning) return;
+
+            const frame = this.getShellElement("frame") || this._frame;
+
+            if (!frame) return;
+            if (this._gpuParked && this.isFrameBlank()) return;
+
+            this.captureGalleryCover();
+            this.postGpuCommand("kadim:gpu:park");
+
+            this._bootGen += 1;
+            this._gpuParked = true;
+            this._iframeReady = false;
+            this._preloadPromise = null;
+
+            this.showGpuCover(false);
+
+            try {
+                frame.removeAttribute("src");
+                frame.src = "about:blank";
+            } catch (error) {
+                // ignore
+            }
+
+            console.log("[KADIM][STATUS] Gallery GPU parked", reason || "offscreen");
+
+        },
+
+        ensureFrameAlive() {
+
+            const frame = document.getElementById(FRAME_ID) || this._frame;
+
+            if (!frame) {
+                return Promise.resolve(null);
+            }
+
+            this._frame = frame;
+
+            if (this.isGallerySceneReady()) {
+                this.postGpuCommand("kadim:gpu:resume");
+                this.hideGpuCover();
+                return Promise.resolve({
+                    frame: frame,
+                    preloaded: true
+                });
+            }
+
+            if (this._preloadPromise) {
+                this.showGpuCover(true);
+                return this._preloadPromise;
+            }
+
+            const self = this;
+
+            const boot = function (config) {
+                self._bootGen += 1;
+                self._gpuParked = false;
+                self._iframeReady = false;
+                self.showGpuCover(true);
+                self.showGalleryBootBar();
+                console.log("[KADIM][GALLERY] Reloading iframe after GPU park", config.frameUrl);
+                self._preloadPromise = self.waitForFrameLoad(frame, config.frameUrl)
+                    .then(function (result) {
+                        if (self._gpuParked || self.isFrameBlank()) {
+                            throw new Error("[KADIM][GALLERY] boot aborted — parked");
+                        }
+                        self.hideGpuCover();
+                        return result;
+                    })
+                    .catch(function (error) {
+                        self._preloadPromise = null;
+                        self.showGpuCover(true);
+                        throw error;
+                    });
+                return self._preloadPromise;
+            };
+
+            if (this.config && this.config.frameUrl) {
+                return boot(this.config);
+            }
+
+            return this.ensureConfig().then(boot);
+
+        },
+
+        bindGpuParkObserver() {
+
+            if (this._parkObs || typeof IntersectionObserver === "undefined") return;
+
+            const wrapper = this.getShellElement("wrapper");
+
+            if (!wrapper) return;
+
+            const self = this;
+
+            this._parkObs = new IntersectionObserver(function (entries) {
+                const entry = entries[0];
+                if (!entry) return;
+                if (!self._hasBootedOnce) return;
+                if (self.viewportMode === "fullscreen") return;
+                if (self._viewportTransitioning) return;
+                if (entry.isIntersecting) return;
+                self.parkGalleryGpu("wrapper-offscreen");
+            }, {
+                root: null,
+                threshold: 0,
+                rootMargin: "0px"
+            });
+
+            this._approachObs = new IntersectionObserver(function (entries) {
+                const entry = entries[0];
+                if (!entry || !entry.isIntersecting) return;
+                if (!self.canApproachPreload()) return;
+                if (!self._gpuParked && !self.isFrameBlank()) return;
+                self.ensureFrameAlive();
+            }, {
+                root: null,
+                threshold: 0.01,
+                rootMargin: "180px 0px"
+            });
+
+            this._parkObs.observe(wrapper);
+            this._approachObs.observe(wrapper);
+
+        },
+
+        bindFrameGpuMessages() {
+
+            if (this._gpuMsgBound) return;
+
+            this._gpuMsgBound = true;
+
+            const self = this;
+
+            window.addEventListener("message", function (event) {
+                const data = event.data;
+                if (!data || data.source !== "kadim-playcanvas") return;
+                if (data.event !== "webgl-context-lost") return;
+                self._gpuParked = true;
+                self._iframeReady = false;
+                if (self.viewportMode !== "fullscreen") {
+                    self.parkGalleryGpu("child-context-lost");
+                }
+                console.warn("[KADIM][GALLERY] iframe webglcontextlost");
+            });
+
+        },
+
         waitForFrameLoad(frame, frameUrl) {
 
             const self = this;
@@ -275,6 +544,7 @@ Sequence:
             return new Promise(function (resolve, reject) {
 
                 let settled = false;
+                const bootGen = self._bootGen;
 
                 function cleanup() {
                     frame.removeEventListener("load", onLoad);
@@ -286,6 +556,15 @@ Sequence:
                     if (settled) return;
 
                     if (!frame.src || frame.src.indexOf("about:blank") !== -1) {
+                        if (self._bootGen !== bootGen || self._gpuParked) {
+                            settled = true;
+                            cleanup();
+                            reject(new Error("[KADIM][GALLERY] boot aborted — parked"));
+                        }
+                        return;
+                    }
+
+                    if (self._bootGen !== bootGen || self._gpuParked) {
                         return;
                     }
 
@@ -301,6 +580,10 @@ Sequence:
                     ) || 5000;
 
                     window.setTimeout(function () {
+                        if (self._bootGen !== bootGen || self._gpuParked || self.isFrameBlank()) {
+                            reject(new Error("[KADIM][GALLERY] boot aborted — parked"));
+                            return;
+                        }
                         self._iframeReady = true;
                         console.log("[KADIM][STATUS] PlayCanvas settle done", settleMs + "ms");
                         resolve({
@@ -511,6 +794,8 @@ Sequence:
                     GalleryController.armSoftExit();
                 }
                 GalleryController.bindInlineClickToBrowse();
+                GalleryController.bindGpuParkObserver();
+                GalleryController.bindFrameGpuMessages();
 
                 return result;
 
@@ -1514,6 +1799,26 @@ Sequence:
 
         },
 
+        showGalleryBootBar() {
+
+            const wrapper = this.getShellElement("wrapper");
+
+            if (wrapper) {
+                wrapper.classList.add("is-visible");
+                wrapper.classList.remove("is-loaded");
+            }
+
+            const loader = document.getElementById(LOADING_BAR_ID);
+
+            if (loader) {
+                loader.style.display = "";
+                loader.style.animation = "none";
+                void loader.offsetWidth;
+                loader.style.animation = "";
+            }
+
+        },
+
         enterFullscreenSmooth(reason) {
 
             // Guard: only click (or legacy) may FS after first boot — hero reentry blocked
@@ -1525,6 +1830,50 @@ Sequence:
                 this.enterInlineFromHeroReentry(reason);
                 return;
             }
+
+            if (this.viewportMode === "fullscreen") return;
+            if (this._viewportTransitioning) return;
+
+            const self = this;
+
+            if (this._fsPending) {
+                this._fsPending = reason || this._fsPending;
+                this.showGpuCover(true);
+                this.ensureFrameAlive();
+                return;
+            }
+
+            if (!this.isGallerySceneReady()) {
+                this._fsPending = reason || "click";
+                this.showGpuCover(true);
+                this.showGalleryBootBar();
+                console.log("[KADIM][GALLERY] Click-to-browse waiting for Gallery READY");
+                this.ensureFrameAlive()
+                    .then(function () {
+                        const pending = self._fsPending;
+                        self._fsPending = null;
+                        if (!pending) return;
+                        if (self.viewportMode === "fullscreen") return;
+                        if (!self.isGallerySceneReady()) {
+                            self.showGpuCover(true);
+                            console.warn("[KADIM][GALLERY] READY missing — staying on cover");
+                            return;
+                        }
+                        self.flipToFullscreen(pending);
+                    })
+                    .catch(function (error) {
+                        self._fsPending = null;
+                        self.showGpuCover(true);
+                        console.error("[KADIM][GALLERY] iframe reload after park failed", error);
+                    });
+                return;
+            }
+
+            this.flipToFullscreen(reason);
+
+        },
+
+        flipToFullscreen(reason) {
 
             if (this.viewportMode === "fullscreen") return;
             if (this._viewportTransitioning) return;
@@ -1577,6 +1926,7 @@ Sequence:
             this.viewportMode = "fullscreen";
             this.setInlineScrollPassthrough(false);
             this.ensureIframeInteractive();
+            this.hideGpuCover();
             this.startFollowWindow(followMs);
 
             window.requestAnimationFrame(function () {
@@ -1785,6 +2135,7 @@ Sequence:
 
             this.prepareShellIdle();
             this.ensureConfig();
+            this.bindFrameGpuMessages();
 
         },
 
@@ -1864,6 +2215,19 @@ Sequence:
             this.removeGallerySlotSpacer();
             this.clearWrapperFlipStyles();
             this.releaseScrollLockOnly("destroy");
+
+            if (this._parkObs) {
+                this._parkObs.disconnect();
+                this._parkObs = null;
+            }
+
+            if (this._approachObs) {
+                this._approachObs.disconnect();
+                this._approachObs = null;
+            }
+
+            this._gpuParked = false;
+            this._fsPending = null;
 
             if (document.body) {
                 document.body.classList.remove(

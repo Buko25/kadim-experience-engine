@@ -285,6 +285,47 @@ body.kadim-gallery-transition #wp-content-stub {
     pointer-events: inherit;
 }
 
+/* Park / preload cover — last-frame or brand surface; about:blank never visible */
+#kadimGaleriWrapper::after,
+.kadim-galeri-wrapper::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    background-color: #16110c;
+    background-image:
+        var(--kadim-gallery-cover, none),
+        radial-gradient(ellipse at 50% 42%, rgba(212, 184, 138, 0.22) 0%, rgba(22, 17, 12, 0.92) 62%),
+        linear-gradient(180deg, #2a2118 0%, #16110c 100%);
+    background-size: cover, cover, cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transition: opacity 0.28s ease;
+}
+
+#kadimGaleriWrapper.kadim-gallery-gpu-parked::after,
+#kadimGaleriWrapper.kadim-gallery-gpu-waiting::after,
+.kadim-galeri-wrapper.kadim-gallery-gpu-parked::after,
+.kadim-galeri-wrapper.kadim-gallery-gpu-waiting::after {
+    opacity: 1;
+}
+
+#kadimGaleriWrapper.kadim-gallery-gpu-parked #kadimFrame,
+#kadimGaleriWrapper.kadim-gallery-gpu-waiting #kadimFrame,
+.kadim-galeri-wrapper.kadim-gallery-gpu-parked iframe,
+.kadim-galeri-wrapper.kadim-gallery-gpu-waiting iframe {
+    opacity: 0;
+    visibility: hidden;
+}
+
+#kadimGaleriWrapper.kadim-gallery-gpu-waiting .kadim-loading-bar,
+.kadim-galeri-wrapper.kadim-gallery-gpu-waiting .kadim-loading-bar {
+    display: block;
+    z-index: 6;
+}
+
 .kadim-loading-bar {
     position: absolute;
     bottom: 0;
