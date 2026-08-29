@@ -310,14 +310,17 @@ body.kadim-gallery-transition #wp-content-stub {
 .kadim-galeri-wrapper.kadim-gallery-gpu-parked::after,
 .kadim-galeri-wrapper.kadim-gallery-gpu-waiting::after {
     opacity: 1;
+    z-index: 8;
 }
 
 #kadimGaleriWrapper.kadim-gallery-gpu-parked #kadimFrame,
 #kadimGaleriWrapper.kadim-gallery-gpu-waiting #kadimFrame,
 .kadim-galeri-wrapper.kadim-gallery-gpu-parked iframe,
-.kadim-galeri-wrapper.kadim-gallery-gpu-waiting iframe {
-    opacity: 0;
-    visibility: hidden;
+.kadim-galeri-wrapper.kadim-gallery-gpu-waiting iframe,
+body.kadim-gallery-ready #kadimGaleriWrapper.kadim-gallery-gpu-parked #kadimFrame,
+body.kadim-gallery-ready #kadimGaleriWrapper.kadim-gallery-gpu-waiting #kadimFrame {
+    opacity: 0 !important;
+    visibility: hidden !important;
 }
 
 #kadimGaleriWrapper.kadim-gallery-gpu-waiting .kadim-loading-bar,

@@ -140,7 +140,23 @@ Sequence:
         /** ScrollY saved when opening FS from mid-page click — restored on soft exit */
         _preFullscreenScrollY: null,
 
+        /** Hard park: iframe blanked (GPU failsafe). Soft park uses _softParked. */
         _gpuParked: false,
+
+        /** Soft park: iframe kept, PlayCanvas autoRender/timeScale paused via postMessage. */
+        _softParked: false,
+
+        _contextLost: false,
+
+        _softParkCount: 0,
+
+        _hardParkCount: 0,
+
+        _softResumeCount: 0,
+
+        _hardBootCount: 0,
+
+        _softResumeToken: 0,
 
         _parkObs: null,
 
@@ -151,6 +167,8 @@ Sequence:
         _bootGen: 0,
 
         _fsPending: null,
+
+        _parkQueued: false,
 
         shellElements: SHELL_ELEMENTS,
 
@@ -171,6 +189,25 @@ Sequence:
         getState() {
 
             return this.state;
+
+        },
+
+        /** Park/resume telemetry for stress tests (34_TESTING_GUIDE). */
+        getParkTelemetry() {
+
+            return {
+                softParked: !!this._softParked,
+                hardParked: !!this._gpuParked,
+                contextLost: !!this._contextLost,
+                softParkCount: this._softParkCount | 0,
+                hardParkCount: this._hardParkCount | 0,
+                softResumeCount: this._softResumeCount | 0,
+                hardBootCount: this._hardBootCount | 0,
+                iframeReady: !!this._iframeReady,
+                frameBlank: this.isFrameBlank(),
+                sceneReady: this.isGallerySceneReady(),
+                viewportMode: this.viewportMode || null
+            };
 
         },
 
@@ -320,7 +357,139 @@ Sequence:
 
         isGallerySceneReady() {
 
-            return !this._gpuParked && this._iframeReady && !this.isFrameBlank();
+            return (
+                !this._softParked &&
+                !this._gpuParked &&
+                !this._contextLost &&
+                this._iframeReady &&
+                !this.isFrameBlank() &&
+                this.isGalleryCanvasAlive()
+            );
+
+        },
+
+        getFrameDocument() {
+
+            const frame = this.getShellElement("frame") || this._frame;
+
+            if (!frame) return null;
+
+            try {
+                return frame.contentDocument || null;
+            } catch (error) {
+                return null;
+            }
+
+        },
+
+        isGalleryCanvasAlive() {
+
+            const doc = this.getFrameDocument();
+
+            if (!doc) {
+                return !this.isFrameBlank();
+            }
+
+            const canvas = doc.querySelector("canvas");
+
+            if (!canvas || canvas.width < 2 || canvas.height < 2) return false;
+
+            try {
+                const gl =
+                    canvas.getContext("webgl2") ||
+                    canvas.getContext("webgl") ||
+                    canvas.getContext("experimental-webgl");
+                if (gl && typeof gl.isContextLost === "function" && gl.isContextLost()) return false;
+            } catch (error) {
+                return false;
+            }
+
+            return !this.hasPlayCanvasSplash(doc);
+
+        },
+
+        hasPlayCanvasSplash(doc) {
+
+            doc = doc || this.getFrameDocument();
+
+            if (!doc) return false;
+
+            const splash = doc.getElementById("application-splash-wrapper") || doc.getElementById("application-splash");
+
+            if (!splash) return false;
+
+            const style = window.getComputedStyle(splash);
+
+            return style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0";
+
+        },
+
+        suppressPlayCanvasSplash() {
+
+            const doc = this.getFrameDocument();
+
+            if (!doc) return;
+
+            if (!doc.getElementById("kadim-host-hide-splash")) {
+                const style = doc.createElement("style");
+                style.id = "kadim-host-hide-splash";
+                style.textContent =
+                    "#application-splash-wrapper,#application-splash,#application-splash img{" +
+                    "display:none!important;visibility:hidden!important;opacity:0!important;" +
+                    "width:0!important;height:0!important;overflow:hidden!important;}";
+                (doc.head || doc.documentElement).appendChild(style);
+            }
+
+            const splash = doc.getElementById("application-splash-wrapper");
+
+            if (splash) {
+                splash.style.setProperty("display", "none", "important");
+                splash.style.setProperty("visibility", "hidden", "important");
+            }
+
+        },
+
+        revealGalleryScene() {
+
+            this.suppressPlayCanvasSplash();
+
+            if (!this.isGallerySceneReady()) {
+                this.showGpuCover(true);
+                return false;
+            }
+
+            this.hideGpuCover();
+            return true;
+
+        },
+
+        isWrapperOffscreen() {
+
+            const wrapper = this.getShellElement("wrapper");
+
+            if (!wrapper) return true;
+
+            const rect = wrapper.getBoundingClientRect();
+
+            return rect.bottom <= 0 || rect.top >= window.innerHeight;
+
+        },
+
+        flushGpuPark() {
+
+            if (this.viewportMode === "fullscreen") return;
+            if (this._viewportTransitioning) return;
+            if (!this._hasBootedOnce) return;
+
+            const offscreen = this.isWrapperOffscreen();
+
+            if (!offscreen && !this._parkQueued) return;
+
+            this._parkQueued = false;
+
+            if (!offscreen) return;
+
+            this.softParkGallery("wrapper-offscreen-flush");
 
         },
 
@@ -386,7 +555,11 @@ Sequence:
 
         },
 
-        parkGalleryGpu(reason) {
+        /**
+         * Soft Pause — keep iframe src, pause child GPU via postMessage.
+         * Normal Footer → Gallery path. Does NOT blank the iframe.
+         */
+        softParkGallery(reason) {
 
             if (this.viewportMode === "fullscreen") return;
             if (this._viewportTransitioning) return;
@@ -395,14 +568,49 @@ Sequence:
 
             if (!frame) return;
             if (this._gpuParked && this.isFrameBlank()) return;
+            if (this._softParked && !this.isFrameBlank()) return;
 
+            this._softResumeToken = (this._softResumeToken | 0) + 1;
+            this.captureGalleryCover();
+            this.postGpuCommand("kadim:gpu:park");
+
+            this._softParked = true;
+            this._softParkCount = (this._softParkCount | 0) + 1;
+
+            this.showGpuCover(false);
+
+            console.log("[KADIM][STATUS] Gallery GPU soft park", reason || "offscreen");
+
+        },
+
+        /**
+         * Hard Park — about:blank failsafe (rc1.5).
+         * Only for context loss / dead canvas / failed soft resume.
+         * @param {string} [reason]
+         * @param {{ force?: boolean }} [opts] force=true bypasses FS/transition guards
+         */
+        hardParkGallery(reason, opts) {
+
+            const force = !!(opts && opts.force);
+
+            if (!force && this.viewportMode === "fullscreen") return;
+            if (!force && this._viewportTransitioning) return;
+
+            const frame = this.getShellElement("frame") || this._frame;
+
+            if (!frame) return;
+            if (this._gpuParked && this.isFrameBlank()) return;
+
+            this._softResumeToken = (this._softResumeToken | 0) + 1;
             this.captureGalleryCover();
             this.postGpuCommand("kadim:gpu:park");
 
             this._bootGen += 1;
+            this._softParked = false;
             this._gpuParked = true;
             this._iframeReady = false;
             this._preloadPromise = null;
+            this._hardParkCount = (this._hardParkCount | 0) + 1;
 
             this.showGpuCover(false);
 
@@ -413,7 +621,57 @@ Sequence:
                 // ignore
             }
 
-            console.log("[KADIM][STATUS] Gallery GPU parked", reason || "offscreen");
+            console.log("[KADIM][STATUS] Gallery GPU hard park", reason || "failsafe");
+
+        },
+
+        /** @deprecated Prefer softParkGallery; kept as soft-first entry for callers. */
+        parkGalleryGpu(reason) {
+
+            this.softParkGallery(reason);
+
+        },
+
+        softResumeGallery(reason) {
+
+            const self = this;
+            const frame = this.getShellElement("frame") || this._frame;
+
+            if (!frame || this.isFrameBlank()) {
+                return Promise.resolve(false);
+            }
+
+            const token = (this._softResumeToken = (this._softResumeToken | 0) + 1);
+            this._softResumeCount = (this._softResumeCount | 0) + 1;
+            this.postGpuCommand("kadim:gpu:resume");
+            this.suppressPlayCanvasSplash();
+
+            return new Promise(function (resolve) {
+                window.requestAnimationFrame(function () {
+                    window.setTimeout(function () {
+                        if (token !== self._softResumeToken) {
+                            /* Re-parked (or hard) during resume — do not escalate. */
+                            resolve(false);
+                            return;
+                        }
+
+                        if (self._contextLost || !self.isGalleryCanvasAlive()) {
+                            console.warn(
+                                "[KADIM][GALLERY] Soft resume failed — escalating to hard park",
+                                reason || "resume"
+                            );
+                            self.hardParkGallery("soft-resume-failed", { force: true });
+                            resolve(false);
+                            return;
+                        }
+
+                        self._softParked = false;
+                        self.revealGalleryScene();
+                        console.log("[KADIM][STATUS] Gallery GPU soft resume", reason || "approach");
+                        resolve(true);
+                    }, 48);
+                });
+            });
 
         },
 
@@ -427,12 +685,43 @@ Sequence:
 
             this._frame = frame;
 
+            const self = this;
+
             if (this.isGallerySceneReady()) {
                 this.postGpuCommand("kadim:gpu:resume");
-                this.hideGpuCover();
+                this.revealGalleryScene();
                 return Promise.resolve({
                     frame: frame,
-                    preloaded: true
+                    preloaded: true,
+                    soft: true
+                });
+            }
+
+            if (
+                this._softParked &&
+                !this._gpuParked &&
+                !this.isFrameBlank() &&
+                !this._contextLost
+            ) {
+                this.showGpuCover(true);
+                return this.softResumeGallery("ensure-alive").then(function (ok) {
+                    if (ok && self.isGallerySceneReady()) {
+                        return {
+                            frame: frame,
+                            preloaded: true,
+                            soft: true
+                        };
+                    }
+                    /* Soft resume cancelled by re-park — keep soft path, no hard boot. */
+                    if (self._softParked && !self.isFrameBlank() && !self._contextLost) {
+                        return {
+                            frame: frame,
+                            preloaded: false,
+                            soft: true,
+                            deferred: true
+                        };
+                    }
+                    return self.ensureFrameAliveHardBoot(frame);
                 });
             }
 
@@ -441,21 +730,31 @@ Sequence:
                 return this._preloadPromise;
             }
 
+            return this.ensureFrameAliveHardBoot(frame);
+
+        },
+
+        ensureFrameAliveHardBoot(frame) {
+
             const self = this;
 
             const boot = function (config) {
                 self._bootGen += 1;
+                self._softParked = false;
                 self._gpuParked = false;
+                self._contextLost = false;
                 self._iframeReady = false;
+                self._hardBootCount = (self._hardBootCount | 0) + 1;
                 self.showGpuCover(true);
                 self.showGalleryBootBar();
-                console.log("[KADIM][GALLERY] Reloading iframe after GPU park", config.frameUrl);
+                console.log("[KADIM][GALLERY] Reloading iframe after hard park", config.frameUrl);
                 self._preloadPromise = self.waitForFrameLoad(frame, config.frameUrl)
                     .then(function (result) {
                         if (self._gpuParked || self.isFrameBlank()) {
                             throw new Error("[KADIM][GALLERY] boot aborted — parked");
                         }
-                        self.hideGpuCover();
+                        self.suppressPlayCanvasSplash();
+                        self.revealGalleryScene();
                         return result;
                     })
                     .catch(function (error) {
@@ -489,9 +788,12 @@ Sequence:
                 if (!entry) return;
                 if (!self._hasBootedOnce) return;
                 if (self.viewportMode === "fullscreen") return;
-                if (self._viewportTransitioning) return;
+                if (self._viewportTransitioning) {
+                    self._parkQueued = !entry.isIntersecting;
+                    return;
+                }
                 if (entry.isIntersecting) return;
-                self.parkGalleryGpu("wrapper-offscreen");
+                self.softParkGallery("wrapper-offscreen");
             }, {
                 root: null,
                 threshold: 0,
@@ -502,7 +804,7 @@ Sequence:
                 const entry = entries[0];
                 if (!entry || !entry.isIntersecting) return;
                 if (!self.canApproachPreload()) return;
-                if (!self._gpuParked && !self.isFrameBlank()) return;
+                if (!self._softParked && !self._gpuParked && !self.isFrameBlank()) return;
                 self.ensureFrameAlive();
             }, {
                 root: null,
@@ -512,6 +814,19 @@ Sequence:
 
             this._parkObs.observe(wrapper);
             this._approachObs.observe(wrapper);
+
+            /* Scroll fallback: IO can miss programmatic scrollTo edges. */
+            if (!this._parkScrollBound) {
+                this._parkScrollBound = true;
+                let scrollParkTimer = null;
+                window.addEventListener("scroll", function () {
+                    if (scrollParkTimer) return;
+                    scrollParkTimer = window.setTimeout(function () {
+                        scrollParkTimer = null;
+                        self.flushGpuPark();
+                    }, 120);
+                }, { passive: true });
+            }
 
         },
 
@@ -526,13 +841,49 @@ Sequence:
             window.addEventListener("message", function (event) {
                 const data = event.data;
                 if (!data || data.source !== "kadim-playcanvas") return;
-                if (data.event !== "webgl-context-lost") return;
-                self._gpuParked = true;
-                self._iframeReady = false;
-                if (self.viewportMode !== "fullscreen") {
-                    self.parkGalleryGpu("child-context-lost");
+
+                if (data.event === "gallery-ready") {
+                    if (self._gpuParked || self.isFrameBlank()) return;
+                    self._iframeReady = true;
+                    self._contextLost = false;
+                    self.suppressPlayCanvasSplash();
+                    if (!self._softParked) {
+                        self.revealGalleryScene();
+                    }
+                    return;
                 }
+
+                if (data.event === "webgl-context-restored") {
+                    self._contextLost = false;
+                    console.log("[KADIM][STATUS] iframe webglcontextrestored");
+                    return;
+                }
+
+                if (data.event !== "webgl-context-lost") return;
+
+                self._bootGen += 1;
+                self._preloadPromise = null;
+                self._contextLost = true;
+                self._softParked = false;
+                self._iframeReady = false;
+                self.showGpuCover(true);
                 console.warn("[KADIM][GALLERY] iframe webglcontextlost");
+
+                if (self.viewportMode === "fullscreen") {
+                    /* Keep iframe mounted during FS; mark hard + cold boot in place. */
+                    self._gpuParked = true;
+                    self._hardParkCount = (self._hardParkCount | 0) + 1;
+                    self.ensureFrameAlive();
+                    return;
+                }
+
+                if (!self.isWrapperOffscreen()) {
+                    self.hardParkGallery("child-context-lost-visible");
+                    self.ensureFrameAlive();
+                    return;
+                }
+
+                self.hardParkGallery("child-context-lost");
             });
 
         },
@@ -572,6 +923,8 @@ Sequence:
                     cleanup();
 
                     console.log("[KADIM][GALLERY] iframe load complete — settling PlayCanvas");
+                    self.suppressPlayCanvasSplash();
+                    self.showGpuCover(true);
 
                     const settleMs = (
                         window.KadimConstants &&
@@ -585,6 +938,7 @@ Sequence:
                             return;
                         }
                         self._iframeReady = true;
+                        self.suppressPlayCanvasSplash();
                         console.log("[KADIM][STATUS] PlayCanvas settle done", settleMs + "ms");
                         resolve({
                             frame: frame,
@@ -1631,15 +1985,18 @@ Sequence:
                 window.requestAnimationFrame(function () {
                     if (typeof restoreY === "number") {
                         window.scrollTo(0, Math.max(0, restoreY));
-                        return;
+                    } else {
+                        const wrapper = self.getShellElement("wrapper");
+                        if (wrapper) {
+                            const rect = wrapper.getBoundingClientRect();
+                            const absoluteTop = rect.top + window.scrollY;
+                            const centered = absoluteTop - (window.innerHeight - rect.height) / 2;
+                            window.scrollTo(0, Math.max(0, centered));
+                        }
                     }
-
-                    const wrapper = self.getShellElement("wrapper");
-                    if (!wrapper) return;
-                    const rect = wrapper.getBoundingClientRect();
-                    const absoluteTop = rect.top + window.scrollY;
-                    const centered = absoluteTop - (window.innerHeight - rect.height) / 2;
-                    window.scrollTo(0, Math.max(0, centered));
+                    window.setTimeout(function () {
+                        self.flushGpuPark();
+                    }, 80);
                 });
 
                 if (document.body) {
@@ -1647,6 +2004,7 @@ Sequence:
                 }
 
                 self._viewportTransitioning = false;
+                self.flushGpuPark();
 
                 console.log(
                     "[KADIM][STATUS] Gallery exited fullscreen (soft center):",
@@ -1926,7 +2284,8 @@ Sequence:
             this.viewportMode = "fullscreen";
             this.setInlineScrollPassthrough(false);
             this.ensureIframeInteractive();
-            this.hideGpuCover();
+            this.suppressPlayCanvasSplash();
+            this.revealGalleryScene();
             this.startFollowWindow(followMs);
 
             window.requestAnimationFrame(function () {
@@ -2227,7 +2586,10 @@ Sequence:
             }
 
             this._gpuParked = false;
+            this._softParked = false;
+            this._contextLost = false;
             this._fsPending = null;
+            this._parkQueued = false;
 
             if (document.body) {
                 document.body.classList.remove(
